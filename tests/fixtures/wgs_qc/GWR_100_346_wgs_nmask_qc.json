@@ -1,0 +1,39 @@
+{
+  "genotype": "GWR_100_346",
+  "expected_reads": 1584656,
+  "hisat2_reads": 1584656,
+  "hisat2_overall_align_pct": 48.98,
+  "total_mapped_q30_reads_chr1_19": 572789,
+  "total_diag_snp_reads": 36765,
+  "genome_f_nig_wgs": 0.40794,
+  "diag_refbias_f_delt_refD": 0.61912,
+  "diag_refbias_f_delt_refN": 0.549,
+  "diag_refbias_delta_refD_minus_refN": 0.07011,
+  "diag_refbias_counts": [
+    13454,
+    8277,
+    8016,
+    6585
+  ],
+  "mat_tc_covered_sites": 13513,
+  "mat_tc_unique_reads": 3689,
+  "mat_tc_shared_reads": 10679,
+  "mat_tc_unique_frac": 0.25675,
+  "mat_tc_refbias_counts": [
+    112,
+    319,
+    3560,
+    10294
+  ],
+  "pat_tc_covered_sites": 9850,
+  "pat_tc_unique_reads": 2674,
+  "pat_tc_shared_reads": 7768,
+  "pat_tc_unique_frac": 0.25608,
+  "pat_tc_refbias_counts": [
+    79,
+    296,
+    2581,
+    7438
+  ],
+  "pass": true
+}
