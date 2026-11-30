@@ -1,11 +1,12 @@
 {
   "title": "Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus (Analysis Code and Verification Suite)",
   "upload_type": "software",
-  "description": "Analysis code, SNP N-masked WGS CNV and full-sibling 4-haplotype EM-HMM phasing modules, standalone unit and triploid-simulation tests, publication figure scripts, and machine-readable summary verification tables accompanying Ahn et al., 'Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus'.",
+  "description": "End-to-end HPC SLURM alignment/phasing workflows, SNP N-masked WGS CNV and full-sibling 4-haplotype EM-HMM phasing modules, complete Vitis and Populus downstream Python analysis scripts, publication figure scripts, standalone unit and triploid-simulation tests, and machine-readable summary verification tables accompanying Ahn et al. (2026), 'Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus'.",
   "creators": [
     {
       "name": "Ahn, Ezekiel",
-      "affiliation": "Sustainable Perennial Crops Laboratory, USDA-ARS, Beltsville, MD 20705, USA"
+      "affiliation": "Sustainable Perennial Crops Laboratory, USDA-ARS, Beltsville, MD 20705, USA",
+      "orcid": "0000-0003-4447-4104"
     },
     {
       "name": "Baek, Insuck",

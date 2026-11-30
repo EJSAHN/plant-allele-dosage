@@ -209,7 +209,7 @@ def main() -> None:
     print("  RPS8 strict:", out["grapevine_spotlights"]["RPS8_VIT_05s0062g00120_strict100"])
     print("  VIT_02s0033g00870 strict:", out["grapevine_spotlights"]["VIT_02s0033g00870_strict100"])
 
-    # Exact EIV54 input table & York (2004) WITH and WITHOUT empirical x-y error covariance!
+    # Exact EIV54 input table & York (2004) WITH and WITHOUT empirical x-y error covariance
     g54 = gm100[
         (gm100["TT_mean_all"] >= 10.0) & (gm100["tt_ase_dp"] >= 20)
         & (gm100["f_rem_TT"] > 0.02) & (gm100["pooled_ratio_TB_TT"] > 0.02)
@@ -240,7 +240,7 @@ def main() -> None:
     vy_delta = (tb_m / tt_m) ** 2 * (v_tb / np.maximum(tb_m ** 2, 1e-6) + v_tt / np.maximum(tt_m ** 2, 1e-6))
     vy_delta = np.maximum(vy_delta, 1e-5)
 
-    # Empirical replicate error correlation r_xy between f_rep and ratio_rep across the 3 biological replicates!
+    # Empirical replicate error correlation r_xy between f_rep and ratio_rep across the 3 biological replicates
     r_xy_emp = np.zeros(len(g54), dtype=float)
     for idx in range(len(g54)):
         fx = f_reps[idx]
@@ -248,7 +248,7 @@ def main() -> None:
         if np.std(fx) > 1e-9 and np.std(ry) > 1e-9:
             r_xy_emp[idx] = float(np.corrcoef(fx, ry)[0, 1])
     med_rxy = float(np.median(r_xy_emp))
-    # Also compute shrunk common r_xy across all 54 x 3 centered replicate residuals!
+    # Also compute shrunk common r_xy across all 54 x 3 centered replicate residuals
     fx_c = (f_reps - f_reps.mean(axis=1, keepdims=True)).ravel()
     ry_c = (r_reps - r_reps.mean(axis=1, keepdims=True)).ravel()
     rxy_pooled_resid = float(np.corrcoef(fx_c, ry_c)[0, 1])
@@ -271,7 +271,7 @@ def main() -> None:
     york_f2s = york_eiv_general(ct52["f_rem_TT_flesh"].to_numpy(), ct52["ratio_skin"].to_numpy(), vx_tis, vy_tis)
     york_s2f = york_eiv_general(ct52["f_rem_TT_skin"].to_numpy(), ct52["ratio_flesh"].to_numpy(), vx_tis, vy_tis)
 
-    # Export exact 54-gene EIV input table for 100% transparent reproducibility!
+    # Export exact 54-gene EIV input table for 100% transparent reproducibility
     eiv54_df = pd.DataFrame({
         "gene_id": g54["gene_id"],
         "chr": g54["chr"],
@@ -315,7 +315,7 @@ def main() -> None:
     print("  EIV54 Cross-tissue Skin->Flesh:", out["vitis_eiv54_audit"]["cross_Skin_to_Flesh"])
 
     # =========================================================================
-    # 2. POPULUS DUAL CNV-FINGERPRINT AUDIT (UNMASKED CODE5 vs NMASKED CODE6 128!)
+    # 2. POPULUS DUAL CNV-FINGERPRINT AUDIT (UNMASKED CODE5 vs NMASKED CODE6 128)
     # =========================================================================
     print("\n=== 2. POPULUS DUAL CNV-FINGERPRINT AUDIT (RESOLVING ALL 21 FLAGGED LIBRARIES!) ===")
     c5_agg = C5_DIR / "aggregated"
@@ -346,7 +346,7 @@ def main() -> None:
     chr_of_g = hap_df.loc[common_gids, "chrom"].astype(str).to_numpy()
     mid_of_g = hap_df.loc[common_gids, "mid_pos"].to_numpy(dtype=np.int64)
 
-    # Run EXACT SAME CNV fingerprint check on N-masked CODE6 paternal CNVs (the primary 128 events + 3n events)!
+    # Run EXACT SAME CNV fingerprint check on N-masked CODE6 paternal CNVs (the primary 128 events + 3n events)
     meta_by_g = meta_rna.groupby("genotype")
     c6_fp_rows = []
     for _, ev in c6_cnv[c6_cnv["parental_origin"].isin(["paternal_nigra_del", "paternal_nigra_ins"])].iterrows():
@@ -383,7 +383,7 @@ def main() -> None:
     fp_c6 = pd.DataFrame(c6_fp_rows)
     fp_c6.to_csv(RES / "v31_rna_wgs_cnv_fingerprint_nmask128.csv", index=False)
 
-    # Compare flagged runs in CODE5 vs CODE6!
+    # Compare flagged runs in CODE5 vs CODE6
     c5_flagged = fp_c5[fp_c5["flagged"]].copy()
     c6_flagged = fp_c6[fp_c6["flagged"]].copy()
     print(f"  CODE5 (unmasked) flagged (run x event) rows: {len(c5_flagged)} ({c5_flagged['run'].nunique()} unique runs)")
@@ -391,7 +391,7 @@ def main() -> None:
     print(f"\n  CODE6 (N-masked) flagged (run x event) rows: {len(c6_flagged)} ({c6_flagged['run'].nunique()} unique runs)")
     print(c6_flagged[["genotype", "ploidy", "rep", "run", "event", "origin", "n_genes", "med_f_delt"]].to_string(index=False))
 
-    # Build per-run resolution table for all 300 runs!
+    # Build per-run resolution table for all 300 runs
     c5_flag_events = c5_flagged.groupby("run").apply(
         lambda g: "; ".join(f"{r.event}({r.origin[:3]}:{r.med_f_delt:.3f})" for r in g.itertuples()), include_groups=False
     ).to_dict()
@@ -399,7 +399,7 @@ def main() -> None:
         lambda g: "; ".join(f"{r.event}({r.origin[:3]}:{r.med_f_delt:.3f})" for r in g.itertuples()), include_groups=False
     ).to_dict()
 
-    # Check the 4 retained trees (215, 276, 30, 315) in detail: their LOTO ranks, WGS events, and RNA med_f_delt!
+    # Check the 4 retained trees (215, 276, 30, 315) in detail: their LOTO ranks, WGS events, and RNA med_f_delt
     retained_flagged_trees = ["GWR_100_215", "GWR_100_276", "GWR_100_30", "GWR_100_315"]
     print("\n  Detailed inspection of the 4 retained PASS_2N_PRIMARY trees flagged in CODE5 fingerprint:")
     retained_details = {}
@@ -473,7 +473,7 @@ def main() -> None:
     audit300_df = pd.DataFrame(audit300_rows)
     audit300_df.to_csv(RES / "v31_cnv_fingerprint_audit_300runs.csv", index=False)
 
-    # Check ramet / _O / _RD structure across the 300 runs!
+    # Check ramet / _O / _RD structure across the 300 runs
     ramet_base = audit300_df["rep_tag"].str.replace(r"(_RD|_O)$", "", regex=True)
     dup_ramets = ramet_base.value_counts()
     dup_ramets = dup_ramets[dup_ramets > 1]
@@ -488,7 +488,7 @@ def main() -> None:
     print("  300-run design metadata:", out["populus_300run_design_audit"])
 
     # =========================================================================
-    # 3. E2 PER-TREE 88-DIPLOID AUDIT: EUPLOID-16, OTHER-8, BATCH & DOSE-RESPONSE!
+    # 3. E2 PER-TREE 88-DIPLOID AUDIT: EUPLOID-16, OTHER-8, BATCH & DOSE-RESPONSE
     # =========================================================================
     print("\n=== 3. E2 PER-TREE 88-DIPLOID AUDIT (EUPLOID-16, OTHER-8, BATCH & CNV BURDEN DOSE-RESPONSE) ===")
     c6_b500 = pd.read_csv(c6_agg / "poplar100_nmask_wgs_bin500kb_relcn.tsv.gz", sep="\t")
@@ -534,7 +534,7 @@ def main() -> None:
         c6_by_g[cr["genotype"]].append(f"chr{cr['chrom']}:{cr['parental_origin']}({cr['size_mb']:.1f}Mb)")
 
     # Classify ALL 88 clean 2n trees: 64 with >=1 primary paternal CNV, 16 euploid (0 CNVs in CODE5 or CODE6),
-    # and the exact 8 non-primary-CNV trees that had maternal/unconfirmed CNVs!
+    # and the exact 8 non-primary-CNV trees that had maternal/unconfirmed CNVs
     trees_in_128 = set(ev128["genotype"].unique())
     euploid_16 = sorted([g for g in so598_2n if len(cnv_chrs[g]) == 0])
     other_8 = sorted([g for g in so598_2n if g not in trees_in_128 and len(cnv_chrs[g]) > 0])
@@ -546,7 +546,7 @@ def main() -> None:
         other_8_detail[g] = {"code5_calls": c5_by_g[g], "code6_calls": c6_by_g[g]}
         print(f"  Other-8 tree {g}: C5={c5_by_g[g]} | C6={c6_by_g[g]}")
 
-    # Diploid-only DESeq2 normalization (identical to 08k/08l!)
+    # Diploid-only DESeq2 normalization (identical to upstream/08l)
     ref_cols = [run_to_cnt_col[r] for r in all_runs if r in allowed_runs and run_to_geno[r] in so598_2n_set]
     norm_mask = np.median(cnt_mat[:, ref_cols], axis=1) >= 20
     log_c = np.where(cnt_mat[norm_mask][:, ref_cols] > 0, np.log(np.maximum(cnt_mat[norm_mask][:, ref_cols], 1.0)), np.nan)
@@ -580,7 +580,7 @@ def main() -> None:
             cok = np.array([ch not in bad for ch in chr_of_g])
             dip_m[:, gi] = cok & (cn5 >= 0.85) & (cn5 <= 1.15) & ((cn1 < 0) | ((cn1 >= 0.75) & (cn1 <= 1.25)))
 
-    # Functional classes (exact 08k/08l definitions!)
+    # Functional classes (exact upstream/upstream definitions)
     pann = pd.read_csv(ANN_P, sep="\t", dtype=str).fillna("")
     desc_map = dict(zip(pann["gene_id"], pann["description"].str.lower()))
     go_map = dict(zip(pann["gene_id"], pann["go_ids"]))
@@ -611,7 +611,7 @@ def main() -> None:
         for h in hits:
             cat_gidx[h].append(ri)
 
-    # Compute per-tree unaltered CN=2 median expression ratio (tree / euploid-16 reference) for EVERY one of the 88 trees!
+    # Compute per-tree unaltered CN=2 median expression ratio (tree / euploid-16 reference) for EVERY one of the 88 trees
     del_mb_map = ev128[ev128["cnv_type"] == "CN1_paternal_nigra_del"].groupby("genotype")["size_mb"].sum().to_dict()
     ins_mb_map = ev128[ev128["cnv_type"] == "CN3_paternal_nigra_ins"].groupby("genotype")["size_mb"].sum().to_dict()
     all_c6_mb_map = c6_cnv.groupby("genotype")["size_mb"].sum().to_dict()
@@ -676,11 +676,11 @@ def main() -> None:
     e2_tree_df = pd.DataFrame(tree_rows)
     e2_tree_df.to_csv(RES / "v31_e2_per_tree_88diploids.csv", index=False)
 
-    # Now run the CRITICAL E2 statistical checks across all 88 clean diploid trees!
+    # Now run the CRITICAL E2 statistical checks across all 88 clean diploid trees
     # A) Group comparisons (Tree-level medians + tree-bootstrap 95% CIs + Mann-Whitney vs Euploid-16)
     # B) Continuous dose-response: log2(CN2_cat) vs total CNV burden (Mb), BOTH unadjusted AND covariate-adjusted
-    #    (SRA batch fractions B1 & B2, _RD fraction, mean field column, mean library size)!
-    # C) Check if Euploid-16 vs Aneuploid-64 differ in batch composition / _RD / field column / lib size!
+    #    (SRA batch fractions B1 & B2, _RD fraction, mean field column, mean library size)
+    # C) Check if Euploid-16 vs Aneuploid-64 differ in batch composition / _RD / field column / lib size
     eup_sub = e2_tree_df[e2_tree_df["is_euploid_16"]]
     aneup_sub = e2_tree_df[e2_tree_df["primary_cnv_mb"] > 0]
     del_sub = e2_tree_df[e2_tree_df["has_primary_del"]]
@@ -696,10 +696,10 @@ def main() -> None:
         }
     print("  Covariate balance (Euploid-16 vs Aneuploid-64):", json.dumps(cov_balance, indent=2))
 
-    # Covariate-adjusted regressions across ALL 88 clean diploid trees!
+    # Covariate-adjusted regressions across ALL 88 clean diploid trees
     # Model 1: y = log2(CN2_cat) ~ 1 + is_aneuploid (on 80 trees: 16 euploid vs 64 aneuploid) + covariates
-    # Model 2: y = log2(CN2_cat) ~ 1 + primary_cnv_mb (all 88 trees!) + covariates
-    # Model 3: y = log2(CN2_cat) ~ 1 + any_code6_cnv_mb (all 88 trees!) + covariates
+    # Model 2: y = log2(CN2_cat) ~ 1 + primary_cnv_mb (all 88 trees) + covariates
+    # Model 3: y = log2(CN2_cat) ~ 1 + any_code6_cnv_mb (all 88 trees) + covariates
     e2_stats = {"euploid_16_list": euploid_16, "other_8_detail": other_8_detail, "covariate_balance_eup16_vs_aneup64": cov_balance, "categories": {}}
     sub80 = e2_tree_df[e2_tree_df["is_euploid_16"] | (e2_tree_df["primary_cnv_mb"] > 0)].copy()
 
@@ -721,7 +721,7 @@ def main() -> None:
         # Continuous dose-response across ALL 88 trees (primary_cnv_mb & any_code6_cnv_mb)
         rho_mb, p_mb = stats.spearmanr(e2_tree_df["primary_cnv_mb"], e2_tree_df[col])
         rho_any, p_any = stats.spearmanr(e2_tree_df["any_code6_cnv_mb"], e2_tree_df[col])
-        # Within-aneuploid-64 dose-response (completely independent of euploid-16 reference!)
+        # Within-aneuploid-64 dose-response (completely independent of euploid-16 reference)
         rho_in64, p_in64 = stats.spearmanr(aneup_sub["primary_cnv_mb"], aneup_sub[col])
 
         # Covariate-adjusted OLS on log2(CN2_cat)
@@ -752,7 +752,7 @@ def main() -> None:
         ])
         bm_a, sem_a, pm_a = ols_with_se(X88_adj, y88)
 
-        # Also check which single covariate correlates most with CN2_cat!
+        # Also check which single covariate correlates most with CN2_cat
         cov_rhos = {}
         for cov in ["frac_batch1_SRR1224", "frac_batch2_SRR1233_4", "frac_batch3_SRR1276", "frac_RD", "mean_field_col", "mean_assigned_Mreads"]:
             rc, pc = stats.spearmanr(e2_tree_df[cov], e2_tree_df[col])
@@ -784,7 +784,7 @@ def main() -> None:
 
     # =========================================================================
     # 4. POPULUS NOISE CEILING (R_del, C_del, R_ins, C_ins), TREE-LEVEL TESTS,
-    #    UNIFIED 16,826 COUNT, AND c_pat,DNA QUANTILES/RANGE!
+    #    UNIFIED 16,826 COUNT, AND c_pat,DNA QUANTILES/RANGE
     # =========================================================================
     print("\n=== 4. POPULUS NOISE CEILING, TREE-LEVEL INFERENCE, UNIFIED 16,826 & c_pat,DNA RANGE ===")
     df_del = pd.read_csv(RES / "v3_populus_cn1_nmask_hap_matched.csv")
@@ -802,7 +802,7 @@ def main() -> None:
     i_ge["pred_all"] = 2.0 - i_ge["f_all"]
     i_ge["C_all"] = i_ge["R_all"] / i_ge["pred_all"]
 
-    # Multi-tree reliability (noise ceiling!) for R_del, log2(R_del), C_del, R_ins, C_ins across 50 random tree-pair draws!
+    # Multi-tree reliability (noise ceiling) for R_del, log2(R_del), C_del, R_ins, C_ins across 50 random tree-pair draws
     rng = np.random.default_rng(2026)
     def multi_tree_rel_stats(df_in: pd.DataFrame, col: str, n_draws: int = 50) -> dict:
         # Pre-group genes present in >=2 independent genotypes
@@ -841,7 +841,7 @@ def main() -> None:
     print("  CN=3 R_ins multi-tree reliability (noise ceiling):", rel_r_ins)
     print("  CN=3 C_ins multi-tree reliability:", rel_c_ins)
 
-    # Tree-level positive-correlation sign tests & tree-level burden correlation!
+    # Tree-level positive-correlation sign tests & tree-level burden correlation
     ev_del_rhos = []
     for eid, grp in d_pure.groupby("event_id"):
         if len(grp) >= 15:
@@ -860,7 +860,7 @@ def main() -> None:
     p_td_sign = float(stats.binomtest(n_td_pos, len(tree_del_s), 0.5, alternative="greater").pvalue)
     rho_td_burd, p_td_burd = stats.spearmanr(tree_del_s["total_del_mb"], tree_del_s["med_C"])
 
-    # Also tree-aggregated median C across ALL pure CN=1 genes per tree (n=52 trees) vs total_del_mb!
+    # Also tree-aggregated median C across ALL pure CN=1 genes per tree (n=52 trees) vs total_del_mb
     tree_del_allg = d_pure.groupby("genotype", as_index=False).agg(med_C=("C_all", "median"), n_genes=("gene_id", "count"))
     tree_del_allg["total_del_mb"] = tree_del_allg["genotype"].map(del_mb_map)
     rho_td_allg, p_td_allg = stats.spearmanr(tree_del_allg["total_del_mb"], tree_del_allg["med_C"])
@@ -928,7 +928,7 @@ def main() -> None:
     print("  c_pat_dna CN=1:", out["populus_v31_additions"]["c_pat_dna_CN1"])
     print("  c_pat_dna CN=3:", out["populus_v31_additions"]["c_pat_dna_CN3"])
 
-    # Also compute exact fraction of genes clipped in Fig 4B (>1.35) and Fig S4A (>2.50)!
+    # Also compute exact fraction of genes clipped in Fig 4B (>1.35) and Fig S4A (>2.50)
     d_uniq = d_pure.groupby("gene_id", as_index=False).agg(R_all=("R_all", "median"))
     i_uniq = i_ge.groupby("gene_id", as_index=False).agg(R_all=("R_all", "median"))
     out["figure_clipping_audit"] = {

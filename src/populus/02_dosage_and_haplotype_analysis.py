@@ -1,4 +1,4 @@
-"""Step 08k: Definitive Non-Circular Populus v3.0 Analysis (CODE6 v1.1.0 + 08i LOTO Swap Audit).
+"""Canonical non-circular Populus dosage, 4-haplotype phasing, triploid, and Gene Balance analysis.
 
 Canonical non-circular Populus dosage, 4-haplotype phasing, triploid, and Gene Balance analysis:
   1. Nested Cohort Progression (v2.0 100-tree unscreened -> 2n-only pre-swap -> v3.0 Primary
@@ -51,7 +51,7 @@ ANN_DIR = PROJ / "data" / "ref_annotations"
 RES = PROJ / "results"
 
 LOW_QC_RUNS = {"SRR12240219"}
-# Objective pre-specified LOTO filter from 08i: all 2n QC-passing runs with self_rank != 1 (n=8)
+# Objective pre-specified LOTO filter from 08i: all 2n QC-passing runs with self_rank = 1 (n=8)
 SWAP_2N_RUNS = {
     "SRR12766962",  # GWR_100_150 rep2 (3n swap, matches GWR_100_193)
     "SRR12339879",  # GWR_100_27  rep1 (2n<->2n swap)
@@ -316,7 +316,7 @@ def main() -> None:
     # Encode CODE6 v1.1.0 haplotypes for all 100 trees
     #   mat_c: 1=M1, 2=M2, 0=MA/NA
     #   pat_c_dip: 1=P1, 2=P2, 0=other (strictly diploid P1/P2 for diploid controls & 3n_2M1P)
-    #   pat_c_bridge: 1=P1 or DEL>P1, 2=P2 or DEL>P2, 0=other (includes bridged deletions!)
+    #   pat_c_bridge: 1=P1 or DEL>P1, 2=P2 or DEL>P2, 0=other (includes bridged deletions)
     hap_sub = hap_df.reindex(valid_gids)[genos].to_numpy(dtype=str)
     mat_c = np.zeros((G, len(genos)), dtype=np.int8)
     pat_c_dip = np.zeros((G, len(genos)), dtype=np.int8)
@@ -342,7 +342,7 @@ def main() -> None:
             elif ps == "DEL>P2":
                 pat_c_bridge[i, j] = 2
 
-    # Helper to build normalized per-tree expression & pooled ASE given an allowed run set & cohort!
+    # Helper to build normalized per-tree expression & pooled ASE given an allowed run set & cohort
     def build_cohort_matrices(allowed_runs: set[str], ref_trees: set[str]):
         ref_cols = [run_to_cnt_col[r] for r in all_runs if r in allowed_runs and run_to_geno[r] in ref_trees]
         raw_med = np.median(cnt_all_mat[:, ref_cols], axis=1)
@@ -454,7 +454,7 @@ def main() -> None:
             "alpha_depth": round(alpha, 4) if np.isfinite(alpha) else np.nan,
         }
 
-    # Build event-gene table helper (100% NON-CIRCULAR: purely from WGS call coordinates!)
+    # Build event-gene table helper (100% NON-CIRCULAR: purely from WGS call coordinates)
     def build_event_gene_df(
         cnv_table: pd.DataFrame,
         target_trees: set[str],
@@ -557,7 +557,7 @@ def main() -> None:
         return pd.DataFrame(ev_rows), pd.DataFrame(gene_rows)
 
     # =========================================================================
-    # SECTION 1: 4-STEP NESTED COHORT PROGRESSION (EXACT IMPACT OF 3n & SWAPS!)
+    # SECTION 1: 4-STEP NESTED COHORT PROGRESSION (EXACT IMPACT OF 3n & SWAPS)
     # =========================================================================
     print("\n================ 1. 4-STEP NESTED COHORT PROGRESSION (CODE5 vs CODE6 v1.1.0) ================")
     all_qc_runs = set(all_runs) - LOW_QC_RUNS
@@ -583,13 +583,13 @@ def main() -> None:
         ev_del, df_del = build_event_gene_df(cnv_tbl, trees_use, expr_g, delt_g, nig_g, dip_m, ocol, "paternal_nigra_del", mat_c, pat_c_bridge)
         ev_ins, df_ins = build_event_gene_df(cnv_tbl, trees_use, expr_g, delt_g, nig_g, dip_m, ocol, "paternal_nigra_ins", mat_c, pat_c_dip)
 
-        # CN=1 non-circular evaluation (dp_all>=100, f_all in [0.05, 0.95]; note NO DNA filter!)
-        # Also track ALL CN=1 genes (no var_f_delt filter) vs pure-RNA (var_f_delt>=0.90) to show swap effect!
+        # CN=1 non-circular evaluation (dp_all>=100, f_all in [0.05, 0.95]; note NO DNA filter)
+        # Also track ALL CN=1 genes (no var_f_delt filter) vs pure-RNA (var_f_delt>=0.90) to show swap effect
         d_all_ge = df_del[(df_del["dp_all"] >= 100) & df_del["f_all"].between(0.05, 0.95)].copy()
         d_all_ge["C_all"] = d_all_ge["R_all"] / d_all_ge["f_all"]
         d_pure = d_all_ge[(d_all_ge["var_ase_dp"] >= 10) & (d_all_ge["var_f_delt"] >= 0.90)].copy()
 
-        # CN=3 non-circular evaluation (dp_all>=100, f_all in [0.05, 0.95]; NO DNA filter!)
+        # CN=3 non-circular evaluation (dp_all>=100, f_all in [0.05, 0.95]; NO DNA filter)
         i_all_ge = df_ins[(df_ins["dp_all"] >= 100) & df_ins["f_all"].between(0.05, 0.95)].copy()
         i_all_ge["pred_R"] = 2.0 - i_all_ge["f_all"]
         i_all_ge["C_all"] = i_all_ge["R_all"] / i_all_ge["pred_R"]
@@ -645,7 +645,7 @@ def main() -> None:
     ev_ins.to_csv(RES / "v3_populus_cn3_events_dna_audit.csv", index=False)
 
     # =========================================================================
-    # SECTION 2: DEFINITIVE NON-CIRCULAR A1/A2 SUMMARY ON v3.0 PRIMARY COHORT!
+    # SECTION 2: DEFINITIVE NON-CIRCULAR A1/A2 SUMMARY ON v3.0 PRIMARY COHORT
     # =========================================================================
     print("\n================ 2. DEFINITIVE NON-CIRCULAR A1/A2 SUMMARY (v3.0 PRIMARY: 88 2n, 256 CLEAN RUNS, CODE6 NMASK EVENTS) ================")
     d_ge = df_del[(df_del["dp_all"] >= 100) & df_del["f_all"].between(0.05, 0.95)].copy()
@@ -653,7 +653,7 @@ def main() -> None:
     d_ge["C_M"] = d_ge["R_M"] / d_ge["f_M"]
     d_pure = d_ge[(d_ge["var_ase_dp"] >= 10) & (d_ge["var_f_delt"] >= 0.90)].copy()
 
-    # Unique-gene aggregation for CN=1 & CN=3 (exact v2.0 counterpart!)
+    # Unique-gene aggregation for CN=1 & CN=3 (exact v2.0 counterpart)
     d_uniq = d_pure.groupby("gene_id", as_index=False).agg(
         R_all=("R_all", "median"), f_all=("f_all", "first"),
         R_M=("R_M", "median"), f_M=("f_M", "median"),
@@ -725,7 +725,7 @@ def main() -> None:
         },
     }
 
-    # Event-level DNA vs RNA & Segment-Size Gene Balance scaling (non-circular!)
+    # Event-level DNA vs RNA & Segment-Size Gene Balance scaling (non-circular)
     tree_del_mb = ev_del.groupby("genotype")["size_mb"].sum().to_dict()
     tree_ins_mb = ev_ins.groupby("genotype")["size_mb"].sum().to_dict()
     ev_del_s = d_pure.groupby("event_id", as_index=False).agg(
@@ -776,7 +776,7 @@ def main() -> None:
         "cn3_rho_treemb_vs_C": [round(float(x), 4) for x in stats.spearmanr(ev_ins_big["tree_mb"], ev_ins_big["med_C"])],
     }
 
-    # Multi-tree reliability & paired same-gene C_del vs C_ins (B2 on clean 2n v3.0!)
+    # Multi-tree reliability & paired same-gene C_del vs C_ins (B2 on clean 2n v3.0)
     rng_rel = np.random.default_rng(42)
     def multi_tree_rel(df_in: pd.DataFrame, col: str) -> tuple[int, float, float]:
         xs, ys = [], []
@@ -985,12 +985,12 @@ def main() -> None:
     # Fast vectorized simulation on CN=1 M-common & maternal-segregating genes:
     # Flipping a gene-event's assigned maternal label with prob p swaps (f_M, R_M) <-> (f_Mopp, R_Mopp)
     # AND in diploid siblings flipping a fraction p of trees attenuates class difference by (1-2p):
-    # We simulate BOTH exact tree-level label flipping on a vectorized gene-event tensor AND event-level flipping!
+    # We simulate BOTH exact tree-level label flipping on a vectorized gene-event tensor AND event-level flipping
     d_p_sim = df_del[(df_del["dp_all"] >= 100) & (df_del["var_ase_dp"] >= 10) & (df_del["var_f_delt"] >= 0.90)].copy()
     d_m_sim = d_p_sim[np.isfinite(d_p_sim["f_M"]) & np.isfinite(d_p_sim["f_Mopp"]) & (d_p_sim["dp_M"] >= 50) & (d_p_sim["dp_Mopp"] >= 50)].copy()
     d_seg_sim = d_m_sim[np.abs(d_m_sim["f_M"] - d_m_sim["f_Mopp"]) >= 0.10].copy()
 
-    # Exact tree-level flip simulation for all rows in d_m_sim (recomputing diploid sibling M-matched baselines!)
+    # Exact tree-level flip simulation for all rows in d_m_sim (recomputing diploid sibling M-matched baselines)
     sim_ri = np.array([gid_to_row[g] for g in d_m_sim["gene_id"]], dtype=np.int32)
     sim_gi = np.array([g2i[g] for g in d_m_sim["genotype"]], dtype=np.int32)
     is_seg_mask = (np.abs(d_m_sim["f_M"] - d_m_sim["f_Mopp"]) >= 0.10).to_numpy()
@@ -1041,11 +1041,11 @@ def main() -> None:
         )
 
     # =========================================================================
-    # SECTION 4: E1 WHOLE-GENOME TRIPLOID SIGN-REVERSED CONTROLS (3n_1M2P & 3n_2M1P)!
+    # SECTION 4: E1 WHOLE-GENOME TRIPLOID SIGN-REVERSED CONTROLS (3n_1M2P & 3n_2M1P)
     # =========================================================================
     print("\n================ 4. E1 WHOLE-GENOME TRIPLOID SIGN-REVERSED CONTROLS (3n_1M2P & 3n_2M1P) ================")
     tri_runs_clean = all_qc_runs - SWAP_2N_RUNS - SWAP_3N_RUNS
-    # Build per-tree ASE strictly from clean non-swapped triploid runs!
+    # Build per-tree ASE strictly from clean non-swapped triploid runs
     tri_d = np.zeros((G, len(genos)), dtype=np.int32)
     tri_n = np.zeros((G, len(genos)), dtype=np.int32)
     tri_nrep = {}
@@ -1110,7 +1110,7 @@ def main() -> None:
     df_1m2p_m = df_1m2p[np.isfinite(df_1m2p["pred_M"]) & np.isfinite(df_1m2p["pred_Mopp"])].copy()
     df_1m2p_seg = df_1m2p_m[np.abs(df_1m2p_m["f2n_M"] - df_1m2p_m["f2n_Mopp"]) >= 0.10].copy()
 
-    # 4B. 3n_2M1P (GWR_100_53, 3/3 clean reps; extra P. deltoides genome -> f_delt = 2*f/(1+f)!)
+    # 4B. 3n_2M1P (GWR_100_53, 3/3 clean reps; extra P. deltoides genome -> f_delt = 2*f/(1+f))
     rows_2m1p = []
     g53 = tri_2m1p[0]
     gi53 = g2i[g53]
@@ -1195,7 +1195,7 @@ def main() -> None:
     print(f"    Pat-seg (n={e1_triploid['3n_2M1P']['pat_seg_P_matched']['n']:,}): Unmatched r={e1_triploid['3n_2M1P']['pat_seg_unmatched']['r']:.4f} MAE={e1_triploid['3n_2M1P']['pat_seg_unmatched']['mae']:.4f} | P-matched r={e1_triploid['3n_2M1P']['pat_seg_P_matched']['r']:.4f} MAE={e1_triploid['3n_2M1P']['pat_seg_P_matched']['mae']:.4f} | Opp-P r={e1_triploid['3n_2M1P']['pat_seg_OppP']['r']:.4f} MAE={e1_triploid['3n_2M1P']['pat_seg_OppP']['mae']:.4f}")
 
     # =========================================================================
-    # SECTION 5: E2 PRE-SPECIFIED BIRCHLER GENE BALANCE FUNCTIONAL TEST!
+    # SECTION 5: E2 PRE-SPECIFIED BIRCHLER GENE BALANCE FUNCTIONAL TEST
     # =========================================================================
     print("\n================ 5. E2 PRE-SPECIFIED BIRCHLER GENE BALANCE FUNCTIONAL TEST ================")
     e2_balance = {}
@@ -1205,7 +1205,7 @@ def main() -> None:
         desc_map = dict(zip(pann["gene_id"], pann["description"].str.lower()))
         go_map = dict(zip(pann["gene_id"], pann["go_ids"]))
         # Pre-specified Birchler & Veitia dosage-sensitive classes (official GO IDs + UniProt protein names)
-        # vs metabolic enzyme comparator!
+        # vs metabolic enzyme comparator
         pats = {
             "Ribosomal_subunits": r"go:0003735|go:0005840|go:0022625|go:0022626|go:0022627|ribosomal protein|60s ribosomal|40s ribosomal|structural constituent of ribosome",
             "Proteasome_subunits": r"go:0000502|go:0005839|go:0008540|go:0008541|proteasome|26s protease",
@@ -1310,10 +1310,47 @@ def main() -> None:
             print(f"    {cname:30s}: n_126={rec_v['n_126']:2d} med_R={rec_v['med_ratio_126']} | n_phased={rec_v['n_phased']:2d} med_C={rec_v['med_C_phased']} {rec_v['ci95_C_phased']}")
         e2_balance["grapevine_hemi"] = v_rows
 
+
+    # Export 128-event master CNV table (v3_populus_cnv_events_master_128.csv)
+    del_ev_rows = []
+    for _, er in ev_del.iterrows():
+        eid = er["event_id"]
+        sub = d_pure[d_pure["event_id"] == eid]
+        ng = len(sub)
+        erho = float(stats.spearmanr(sub["f_all"], sub["R_all"]).statistic) if ng >= 5 else np.nan
+        del_ev_rows.append({
+            **er.to_dict(),
+            "cnv_type": "CN1_paternal_nigra_del",
+            "n_genes_pure": ng,
+            "med_R": float(sub["R_all"].median()) if ng else np.nan,
+            "med_C": float(sub["C_all"].median()) if ng else np.nan,
+            "ev_rho": erho,
+            "med_k_nig": np.nan,
+            "tree_same_type_mb": float(tree_del_mb[er["genotype"]]),
+        })
+    ins_ev_rows = []
+    for _, er in ev_ins.iterrows():
+        eid = er["event_id"]
+        sub = i_ge[i_ge["event_id"] == eid]
+        sub_al = i_al[i_al["event_id"] == eid]
+        ng = len(sub)
+        erho = float(stats.spearmanr(sub["pred_all"], sub["R_all"]).statistic) if ng >= 5 else np.nan
+        ins_ev_rows.append({
+            **er.to_dict(),
+            "cnv_type": "CN3_paternal_nigra_ins",
+            "n_genes_pure": ng,
+            "med_R": float(sub["R_all"].median()) if ng else np.nan,
+            "med_C": float(sub["C_all"].median()) if ng else np.nan,
+            "ev_rho": erho,
+            "med_k_nig": float(sub_al["k_nig_all"].median()) if len(sub_al) else np.nan,
+            "tree_same_type_mb": float(tree_ins_mb[er["genotype"]]),
+        })
+    pd.DataFrame(del_ev_rows + ins_ev_rows).to_csv(RES / "v3_populus_cnv_events_master_128.csv", index=False)
+
     ev_del_s.to_csv(RES / "v3_populus_cn1_events_summary.csv", index=False)
     ev_ins_s.to_csv(RES / "v3_populus_cn3_events_summary.csv", index=False)
     paired.to_csv(RES / "v3_populus_paired_del_ins.csv", index=False)
-    # Save complete v3.0 definitive Populus JSON!
+    # Save complete v3.0 definitive Populus JSON
     out_json = {
         "cohort_progression": progression_summary,
         "A1_A2_primary_noncircular": a12,

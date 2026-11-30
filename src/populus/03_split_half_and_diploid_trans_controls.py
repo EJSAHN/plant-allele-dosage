@@ -1,4 +1,4 @@
-"""Step 08l: Surgical v3.0 Extra Controls Addressing Subtle Statistical Artifacts:
+"""Populus disjoint split-half paired residual controls and fixed-denominator CN=3 eQTL diagnostics:
   1. Disjoint Split-Half Diploid-Sibling Paired Test for rho(C_del, C_ins):
      Splits the 88 clean 2n SO598SL trees randomly into two disjoint halves (Group A = 44 trees,
      Group B = 44 trees; repeated 20 times + primary fixed split):
@@ -92,7 +92,7 @@ def main() -> None:
             }
             print(f"    {lbl:32s}: rho={rho:+.4f} (P={p:.2e}) | MAE={mae_a:.4f} ({100*(mae_n-mae_a)/mae_n:+5.2f}%) | medC={np.median(y[ok]/x[ok]):.4f}")
 
-    # 2. Disjoint Split-Half Diploid-Sibling Test for rho(C_del, C_ins)!
+    # 2. Disjoint Split-Half Diploid-Sibling Test for rho(C_del, C_ins)
     print("\n=== 2. DISJOINT SPLIT-HALF DIPLOID-SIBLING TEST FOR rho(C_del, C_ins) ===")
     c5_agg = C5_DIR / "aggregated"
     c6_agg = C6_DIR / "aggregated"
@@ -249,8 +249,8 @@ def main() -> None:
     print(f"    Disjoint rho(C_del_A, C_ins_B): mean={np.mean(split_rhos):+.4f} +/- {np.std(split_rhos):.4f}, med={med_rho:+.4f}, range=[{min(split_rhos):+.4f}, {max(split_rhos):+.4f}]")
     print(f"    Single-split median P={np.median(split_ps):.3g}, Fisher-z 95% CI around med={fisher_z_ci(med_rho, med_n)}")
 
-    # Also test split-half SAME-ESTIMATOR vs DISJOINT-ESTIMATOR reliability of C_del and C_ins!
-    # 3. E2 Birchler Gene Balance *trans* control on DIPLOID CN=2 chromosomes of the SAME aneuploid trees!
+    # Also test split-half SAME-ESTIMATOR vs DISJOINT-ESTIMATOR reliability of C_del and C_ins
+    # 3. E2 Birchler Gene Balance *trans* control on DIPLOID CN=2 chromosomes of the SAME aneuploid trees
     print("\n=== 3. E2 DIPLOID-CHROMOSOME TRANS CONTROL & EXPRESSION-LEVEL CHECK ===")
     pop_ann_p = PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz"
     import re
@@ -274,7 +274,7 @@ def main() -> None:
             hit.remove("Metabolic_Enzymes_Comparator")
         return hit
 
-    # Trees carrying >=1 CN=1 deletion (52 trees) vs euploid 2n trees (carrying 0 CODE6/CODE5 CNVs!)
+    # Trees carrying >=1 CN=1 deletion (52 trees) vs euploid 2n trees (carrying 0 CODE6/CODE5 CNVs)
     del_trees = set(df_del["genotype"].unique())
     ins_trees = set(df_ins["genotype"].unique())
     euploid_2n = [g for g in so598_2n if len(cnv_chrs[g]) == 0]
@@ -316,7 +316,7 @@ def main() -> None:
             f"trans_CN2_in_INStrees={sub['R_trans_insTrees'].median():.4f}"
         )
 
-    # Also check high-expression matched comparator (E_dip >= 500) for Ribosomal CN=1/CN=3!
+    # Also check high-expression matched comparator (E_dip >= 500) for Ribosomal CN=1/CN=3
     d_u = d_pure.groupby("gene_id", as_index=False).agg(E_dip=("E_dip_all", "first"), C_del=("R_all", lambda s: np.nan))
     d_pure2 = d_pure.copy(); d_pure2["C_del"] = d_pure2["R_all"] / d_pure2["f_all"]
     d_u = d_pure2.groupby("gene_id", as_index=False).agg(E_dip=("E_dip_all", "first"), C_del=("C_del", "median"))

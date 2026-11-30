@@ -129,7 +129,7 @@ def main() -> None:
         print(f"  {tag:44s}: rho(f_rem, C_g)={rho:+.3f} (P={p:.3e}) | OLS slope={sl:.3f}+-{se:.3f} | bins: minor={bins['minor<0.40']['med']:.3f}(n={bins['minor<0.40']['n']}), bal={bins['bal_0.40_0.60']['med']:.3f}(n={bins['bal_0.40_0.60']['n']}), major={bins['major>0.60']['med']:.3f}(n={bins['major>0.60']['n']})")
         m2_res[tag] = {"rho": float(rho), "p": float(p), "slope": float(sl), "slope_se": float(se), "bins": bins}
 
-    # Formal TOST Equivalence Test on log2(C_g) against +-10% margin ([log2(0.90), log2(1.10)])!
+    # Formal TOST Equivalence Test on log2(C_g) against +-10% margin ([log2(0.90), log2(1.10)])
     v100 = gm4_i100[(gm4_i100["TT_mean_all"] >= 10.0) & (gm4_i100["tt_ase_dp"] >= 20)].copy()
     v100_clean = v100[~v100["gene_id"].isin(["VIT_05s0136g00260", "VIT_02s0033g00870"])].copy()
     log2_c = np.log2(v100_clean["cis_comp_C"].to_numpy())
@@ -144,7 +144,7 @@ def main() -> None:
     p_lo_t = float(stats.t.sf((mu - lo_m) / se_m, df=len(log2_c) - 1))
     p_hi_t = float(stats.t.cdf((mu - hi_m) / se_m, df=len(log2_c) - 1))
     p_tost_t = max(p_lo_t, p_hi_t)
-    # Also tighter +-5% margin!
+    # Also tighter +-5% margin
     p_tost_w5 = max(
         float(stats.wilcoxon(log2_c - np.log2(0.95), alternative="greater").pvalue),
         float(stats.wilcoxon(log2_c - np.log2(1.05), alternative="less").pvalue),
@@ -160,7 +160,7 @@ def main() -> None:
 
     # === 3. M3: PER-GENE BIOLOGICAL-REPLICATE UNCERTAINTY & RANDOM-EFFECTS TAU^2 HETEROGENEITY ===
     print("\n=== 3. M3: GENE-LEVEL HETEROGENEITY (COCHRAN Q & DERSIMONIAN-LAIRD TAU^2) ===")
-    # Compute log2(C_g) separately within each biological replicate (rep 1, 2, 3) for every clean gene!
+    # Compute log2(C_g) separately within each biological replicate (rep 1, 2, 3) for every clean gene
     het_rows = []
     for r in v100_clean.itertuples():
         gid = r.gene_id
@@ -217,7 +217,7 @@ def main() -> None:
     bad_snps = snps4[snps4["tb_pur"] < 0.90]
     print(f"  Flagged SNPs (TB_DP>=10 & TB_purity<90%): {len(bad_snps)} SNPs across {bad_snps['gene_id'].nunique()} genes:")
     print(bad_snps[["gene_id", "chrom", "pos", "rem_dir", "tt_rna_rem", "tt_rna_lost", "tb_rna_rem", "tb_rna_lost", "tb_pur", "indel_dist_bp"]].round(3).to_string(index=False))
-    # Re-evaluate INDEL-free +-100bp model with uniform TB-purity-clean SNPs!
+    # Re-evaluate INDEL-free +-100bp model with uniform TB-purity-clean SNPs
     clean_snps_i100 = snps4[(snps4["indel_dist_bp"] >= 101) & (snps4["tb_pur"] >= 0.90)].copy()
     agg_cl = clean_snps_i100.groupby("gene_id", as_index=False).agg(tt_rem=("tt_rna_rem", "sum"), tt_lost=("tt_rna_lost", "sum"), n_snps=("pos", "count"))
     agg_cl["tt_dp"] = agg_cl["tt_rem"] + agg_cl["tt_lost"]
@@ -244,13 +244,13 @@ def main() -> None:
     v5_g["abs_log2_garn"] = np.abs(np.log2(v5_g["garn_GB_GT_clean"]))
     trans_flagged = v5_g[v5_g["abs_log2_garn"] > 1.0]
     print(f"  Pre-specified |log2(Garnacha GB/GT)| > 1.0 screen across all {len(v5_g)} Chr5 phased genes flags EXACTLY {len(trans_flagged)} gene(s): {trans_flagged['gene_id'].tolist()}")
-    # Trans-adjusted C_g = C_g / (GB/GT) across ALL 45 Chr5 genes (including VvCHS3!)
+    # Trans-adjusted C_g = C_g / (GB/GT) across ALL 45 Chr5 genes (including VvCHS3)
     v5_g["C_trans_adj"] = v5_g["cis_comp_C"] / v5_g["garn_GB_GT_clean"]
     cm_adj, lo_a, hi_a = bci(v5_g["C_trans_adj"].to_numpy())
     chs_adj = float(v5_g.loc[v5_g["gene_id"] == "VIT_05s0136g00260", "C_trans_adj"].iloc[0])
     print(f"  Garnacha trans-adjusted C_g across ALL {len(v5_g)} Chr5 genes: median={cm_adj:.4f} [{lo_a:.4f},{hi_a:.4f}] | VvCHS3 trans-adjusted C_g={chs_adj:.3f} (i.e. raw 0.055 / 0.028!)")
 
-    # Stage-by-stage absolute normalized expression of VvCHS3 in Tempranillo & Garnacha!
+    # Stage-by-stage absolute normalized expression of VvCHS3 in Tempranillo & Garnacha
     g_cl = garn_meta[~garn_meta["run_accession"].isin(["ERR11156403"])].copy()  # keep ERR11156391 reassigned to PV!
     chs_stages = []
     for tis in ("Flesh", "Skin"):
@@ -291,7 +291,7 @@ def main() -> None:
     y_rk = stats.rankdata(m125["dev_from_05"])
     ols = sm.OLS(y_rk, X).fit()
     rho_dna_neg, p_dna_neg = stats.spearmanr(m125["wgs_tt_het_per_kb"], m125["wgs_dev_05"])
-    # N-mask read-drop check vs het/kb (Minor #12): compare N-masked TT count / Standard TT count vs het/kb!
+    # N-mask read-drop check vs het/kb (Minor #12): compare N-masked TT count / Standard TT count vs het/kb
     tt_accs = t_meta[t_meta["geno"] == "TT"]["run_accession"].tolist()
     c4_tt = norm_c4[tt_accs].mean(axis=1).reindex(m125["gene_id"]).to_numpy()
     c3_tt = norm_c3[tt_accs].mean(axis=1).reindex(m125["gene_id"]).to_numpy()
@@ -316,7 +316,7 @@ def main() -> None:
     for acc in gb_m_skin:
         r_c = float(stats.pearsonr(l403, np.log2(norm_c3.loc[expr_mask, acc] + 1.0))[0])
         corrs_403[acc] = r_c
-    # Also check correlation against ALL 35 other Garnacha runs to find closest match!
+    # Also check correlation against ALL 35 other Garnacha runs to find closest match
     best_acc, best_r = "", -1.0
     for acc in garn_meta["run_accession"]:
         if acc == "ERR11156403":
@@ -327,7 +327,7 @@ def main() -> None:
     print(f"  ERR11156403 correlations with GB M Skin reps: { {k: round(v, 4) for k, v in corrs_403.items()} }")
     print(f"  Closest Garnacha run to ERR11156403: {best_acc} (r={best_r:.5f}) — NOT 0.9999 duplicate upload!" if best_r < 0.998 else f"  DUPLICATE UPLOAD DETECTED: {best_acc} (r={best_r:.5f})")
 
-    # Minor #11: Single highest-depth INDEL-free (+-100bp) SNP per gene (ZERO read double-counting!)
+    # Minor #11: Single highest-depth INDEL-free (+-100bp) SNP per gene (ZERO read double-counting)
     s_i100 = snps4[snps4["indel_dist_bp"] >= 101].copy()
     s_i100["dp"] = s_i100["tt_rna_rem"] + s_i100["tt_rna_lost"]
     top1 = s_i100.sort_values("dp", ascending=False).drop_duplicates("gene_id")

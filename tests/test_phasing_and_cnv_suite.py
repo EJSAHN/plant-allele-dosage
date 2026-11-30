@@ -38,7 +38,7 @@ def test_extract_testcross_snps() -> None:
         # Build tiny 19-chr reference (chr 1 = 5000 bp, chr 2..19 = 1000 bp)
         unmask_fa = tmp / "unmask.fa"
         nmask_fa = tmp / "nmask.fa"
-        # Put 'N' at selected positions on chr 1 (except pos 2500 which is NOT N-masked to test rejection!)
+        # Put 'N' at selected positions on chr 1 (except pos 2500 which is NOT N-masked to test rejection)
         nmask_pos_chr1 = {200, 250, 500, 700, 900, 1200, 1500, 1800, 2100}
         with unmask_fa.open("w", newline="\n") as fu, nmask_fa.open("w", newline="\n") as fn:
             for c in range(1, 20):
@@ -53,7 +53,7 @@ def test_extract_testcross_snps() -> None:
                 fu.write(f">{c}\n{''.join(seq_u)}\n")
                 fn.write(f">{c}\n{''.join(seq_n)}\n")
 
-        # INDEL at chr 1 pos 520 (within 50 bp of pos 500 -> pos 500 MUST be excluded!)
+        # INDEL at chr 1 pos 520 (within 50 bp of pos 500 -> pos 500 MUST be excluded)
         for c in range(1, 20):
             (tmp / "indels" / f"indels_chr{c}.tsv").write_text(
                 "1\t520\tAT\tA\t50\n" if c == 1 else "", encoding="utf-8"
@@ -62,13 +62,13 @@ def test_extract_testcross_snps() -> None:
             # 200: clean MAT het (598=10,10; 361=12,0) -> KEEP
             # 250: clean MAT het but only 50 bp from 200 (<100 bp spacing) -> DROP spacing
             # 500: clean MAT het but 20 bp from INDEL at 520 -> DROP indel
-            # 700: 598 collapsed paralog DP=80 (>45 cap!) -> DROP depth cap
+            # 700: 598 collapsed paralog DP=80 (>45 cap) -> DROP depth cap
             # 900: 598 skewed AB (20,2 -> minor<4, ab<0.25) -> DROP AB
             # 1200: clean PAT het (598=16,0; 361=8,8) -> KEEP
-            # 1500: clean MAT het (598=8,7; 361=0,10 -> shared=C, unique=A=REF!) -> KEEP (ref_match='U')
-            # 1800: clean PAT het (598=0,15; 361=6,7 -> shared=G, unique=A=REF!) -> KEEP (ref_match='U')
+            # 1500: clean MAT het (598=8,7; 361=0,10 -> shared=C, unique=A=REF) -> KEEP (ref_match='U')
+            # 1800: clean PAT het (598=0,15; 361=6,7 -> shared=G, unique=A=REF) -> KEEP (ref_match='U')
             # 2100: 361 has minor contamination (598=8,8; 361=10,2 -> purity=0.83<0.98) -> DROP
-            # 2500: clean MAT het but NOT N-masked in nmask.fa! -> DROP not_nmasked
+            # 2500: clean MAT het but NOT N-masked in nmask.fa -> DROP not_nmasked
             if c == 1:
                 lines = [
                     "1\t200\tA\tG\t60\t10,10\t12,0\t12,0\n",
@@ -91,7 +91,7 @@ def test_extract_testcross_snps() -> None:
             fh.write("chrom\tpos\tref\tdelt_base\tnig_base\tref_match\n")
             fh.write("1\t3000\tA\tA\tC\tD\n")
 
-        # Run script (expect non-zero exit because tiny synthetic has <100k SNPs, but QC JSON & outputs are written!)
+        # Run script (expect non-zero exit because tiny synthetic has <100k SNPs, but QC JSON & outputs are written)
         proc = subprocess.run(
             [
                 sys.executable, str(CODE6_SCRIPTS / "extract_testcross_snps.py"),
@@ -138,7 +138,7 @@ def test_2pass_diploid_normalization() -> None:
         counts = []
         for i in range(n_bins):
             true_cn = 1.0
-            # Tree 0 has massive 80-bin (40 Mb!) deletion on chr 1-2 to stress sample-level normalization
+            # Tree 0 has massive 80-bin (40 Mb) deletion on chr 1-2 to stress sample-level normalization
             if ti == 0 and i < 80:
                 true_cn = 0.5
             # Tree 1 has 20-bin CN=3 insertion
@@ -151,7 +151,7 @@ def test_2pass_diploid_normalization() -> None:
         raw[g] = counts
 
     rel_cn, dip_mask = agg_mod.normalize_2pass_diploid(genos, bins_meta, raw)
-    # Check Tree 0 (40% of genome deleted!): diploid-only norm MUST recover EXACT 0.500!
+    # Check Tree 0 (40% of genome deleted): diploid-only norm MUST recover EXACT 0.500
     t0_del_med = statistics.median(rel_cn["T000"][5:75])
     t1_ins_med = statistics.median(rel_cn["T001"][12:28])
     hot_ins_med = statistics.median(rel_cn["T005"][122:128])
@@ -189,7 +189,7 @@ def simulate_and_verify_phasing(
         math.exp(rng.uniform(math.log(depth_min), math.log(depth_max)))
         for _ in range(n_trees)
     ]
-    # Force tree 0 to be the lowest-depth tree so we explicitly check worst-case tree!
+    # Force tree 0 to be the lowest-depth tree so we explicitly check worst-case tree
     tree_depths[0] = depth_min
 
     # Simulate true maternal (M1=1, M2=0) and paternal (P1=1, P2=0) haplotypes with realistic crossovers
@@ -235,7 +235,7 @@ def simulate_and_verify_phasing(
         true_cn3_models[t] = model_cycle[idx]
         cn3_events.append((t, {"genotype": f"T{t:03d}", "chrom": "1", "start0": b0 * 250_000, "end0": b1 * 250_000}))
 
-    # Generate SNPs with a 3-Mb pericentromeric ZERO-SNP desert (bins 44..55 = 11.0-14.0 Mb!) and 5% collapsed paralogs!
+    # Generate SNPs with a 3-Mb pericentromeric ZERO-SNP desert (bins 44..55 = 11.0-14.0 Mb) and 5% collapsed paralogs
     def sim_snps(role: str):
         n_snps = int(chr_mb * snps_per_mb)
         positions = []
@@ -379,7 +379,7 @@ def simulate_and_verify_phasing(
             zyg_wrong += 1
 
     # ZERO-LEAKAGE PROOF: violently corrupt ALL observations in CN=1, CN=3, FLANK, and AMBIG tree 99,
-    # re-run maternal phasing, and prove diploid-learned snp_llr AND purely diploid trees' gamma are BIT-FOR-BIT IDENTICAL!
+    # re-run maternal phasing, and prove diploid-learned snp_llr AND purely diploid trees' gamma are BIT-FOR-BIT IDENTICAL
     mat_obs_corrupt = []
     for si, obs in enumerate(mat_obs):
         b = mat_bins[si]
@@ -392,7 +392,7 @@ def simulate_and_verify_phasing(
         mat_obs_corrupt.append(new_o)
     m_res_c = phs_mod.run_single_parent_phasing(n_trees, n_bins, "maternal", mat_bins, mat_obs_corrupt, cn_state, is_so598)
     max_llr_leak = max(abs(a - b) for a, b in zip(m_res["snp_llr"], m_res_c["snp_llr"]))
-    # Purely diploid trees (no CNVs on chr) must also have bit-for-bit identical gamma!
+    # Purely diploid trees (no CNVs on chr) must also have bit-for-bit identical gamma
     pure_dip_trees = [t for t in range(99) if all(cn_state[t][b] == "DIP" for b in range(n_bins))]
     max_dip_gamma_leak = max(
         abs(m_res["gamma"][t][b] - m_res_c["gamma"][t][b])
@@ -424,8 +424,8 @@ def simulate_and_verify_phasing(
 if __name__ == "__main__":
     test_extract_testcross_snps()
     test_2pass_diploid_normalization()
-    # Stress Test A: EXTREME low-depth worst-case (0.008x-0.068x, 1500 SNPs/Mb + 3-Mb desert + 5% paralogs!)
+    # Stress Test A: EXTREME low-depth worst-case (0.008x-0.068x, 1500 SNPs/Mb + 3-Mb desert + 5% paralogs)
     simulate_and_verify_phasing("STRESS-A EXTREME 0.03x + 3Mb desert + 5% paralogs", 0.008, 0.068, 1500, seed=101)
-    # Stress Test B: Realistic HISAT2 N-masked depth (0.04x-0.28x, 2000 SNPs/Mb + 3-Mb desert + 5% paralogs!)
+    # Stress Test B: Realistic HISAT2 N-masked depth (0.04x-0.28x, 2000 SNPs/Mb + 3-Mb desert + 5% paralogs)
     simulate_and_verify_phasing("STRESS-B HISAT2 0.12x + 3Mb desert + 5% paralogs", 0.040, 0.280, 2000, seed=202)
     print("\nALL CODE6 UNIT, ADVERSARIAL & ZERO-LEAKAGE TESTS PASSED 100%!")

@@ -1,4 +1,4 @@
-"""Step 08i: Rigorous RNA-WGS identity verification across all 300 Populus RNA-seq libraries
+"""Leave-one-tree-out (LOTO) RNA-WGS identity verification across 300 Populus RNA-seq libraries
 and 100 WGS genotypes (CODE6 v1.1.0 haplotypes + CODE5 N-masked gene-level ASE):
 
 1) Extract & verify CODE6 v1.1.0 archive (SHA-256 f27705bf...) and report per-chr v1.1.0 phasing QC.
@@ -20,6 +20,7 @@ import hashlib
 import json
 import math
 import re
+import sys
 import zipfile
 from collections import defaultdict
 import os
@@ -67,23 +68,46 @@ def parse_pair_matrix(path_gz: Path) -> tuple[list[str], list[str], np.ndarray, 
     return gids, runs, np.array(d_rows, dtype=np.int32), np.array(n_rows, dtype=np.int32)
 
 
-def main() -> None:
-    # 0. Archive & extract CODE6 v1.1.0 ZIP
-    if C6_V110_ZIP.exists():
-        C6_ARCH_ZIP.parent.mkdir(parents=True, exist_ok=True)
-        got = sha256_file(C6_V110_ZIP)
-        assert got == EXPECTED_SHA, f"SHA mismatch: {got} != {EXPECTED_SHA}"
-        if not C6_ARCH_ZIP.exists() or sha256_file(C6_ARCH_ZIP) != EXPECTED_SHA:
-            import shutil
-            shutil.copy2(C6_V110_ZIP, C6_ARCH_ZIP)
-    assert C6_ARCH_ZIP.exists() and sha256_file(C6_ARCH_ZIP) == EXPECTED_SHA
-    C6_DIR.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(C6_ARCH_ZIP) as zf:
-        zf.extractall(C6_DIR)
-    print(f"[ARCHIVE OK] {C6_ARCH_ZIP.name} | SHA256={EXPECTED_SHA[:16]}... -> {C6_DIR}")
+REQUIRED_C6_FILES = (
+    "poplar_code6_phasing_qc.json",
+    "poplar100_wgs_ploidy.tsv",
+    "poplar100_gene_haplotypes.tsv.gz",
+    "poplar100_nmask_cnv_calls.tsv",
+)
 
+
+def prepare_code6_dir(c6_dir: Path, archive_zip: Path | None = None, verify_archive_sha: bool = False) -> Path:
+    """Validate an already-prepared CODE6 aggregated directory, extracting an optional archive only when needed."""
+    c6_agg = c6_dir / "aggregated"
+    missing = [fn for fn in REQUIRED_C6_FILES if not (c6_agg / fn).exists()]
+    if missing and archive_zip is not None and archive_zip.exists():
+        if verify_archive_sha:
+            got = sha256_file(archive_zip)
+            if got != EXPECTED_SHA:
+                raise ValueError(f"Archive SHA-256 mismatch for {archive_zip.name}: {got} != {EXPECTED_SHA}")
+        c6_dir.mkdir(parents=True, exist_ok=True)
+        with zipfile.ZipFile(archive_zip) as zf:
+            zf.extractall(c6_dir)
+        print(f"[ARCHIVE EXTRACTED] {archive_zip.name} -> {c6_dir}")
+        missing = [fn for fn in REQUIRED_C6_FILES if not (c6_agg / fn).exists()]
+    elif verify_archive_sha and archive_zip is not None and archive_zip.exists():
+        got = sha256_file(archive_zip)
+        if got != EXPECTED_SHA:
+            raise ValueError(f"Archive SHA-256 mismatch for {archive_zip.name}: {got} != {EXPECTED_SHA}")
+    if missing:
+        raise FileNotFoundError(
+            f"Missing required CODE6 aggregated inputs under {c6_agg}: {missing}. "
+            "Run pipelines/scinet_ceres/stage4_populus_phasing (or place extracted CODE6 outputs under "
+            "data/ceres_code6_populus_phasing_v1.1.0/aggregated/) before running LOTO identity auditing."
+        )
+    return c6_agg
+
+
+def main() -> None:
+    verify_sha = "--verify-archive" in sys.argv
     c5_agg = C5_DIR / "aggregated"
-    c6_agg = C6_DIR / "aggregated"
+    c6_agg = prepare_code6_dir(C6_DIR, archive_zip=C6_ARCH_ZIP, verify_archive_sha=verify_sha)
+    print(f"[CODE6 INPUTS OK] Using prepared aggregated outputs in {c6_agg}")
 
     # Print v1.1.0 per-chr phasing QC
     phs_qc = json.loads((c6_agg / "poplar_code6_phasing_qc.json").read_text(encoding="utf-8"))
@@ -97,7 +121,7 @@ def main() -> None:
             f"del_u={cq['pat_negctrl_del_u_frac']}"
         )
 
-    # Load metadata, ploidy, haplotypes, RNA ASE (all 300 individual runs!)
+    # Load metadata, ploidy, haplotypes, RNA ASE (all 300 individual runs)
     meta_rna = pd.read_csv(C5_DIR / "meta" / "f1_rna300.tsv", sep="\t")
     mat_qc = pd.read_csv(c5_agg / "poplar100_maternity_qc.tsv", sep="\t")
     ploidy_df = pd.read_csv(c6_agg / "poplar100_wgs_ploidy.tsv", sep="\t")
@@ -152,7 +176,7 @@ def main() -> None:
 
     # Encode haplotypes for all 100 trees:
     #   mat_c: 1=M1, 2=M2, 0=MA/NA
-    #   pat_c: 1=P1, 2=P2, 0=PA/NA/DEL/INS/CNV (strictly diploid P1/P2!)
+    #   pat_c: 1=P1, 2=P2, 0=PA/NA/DEL/INS/CNV (strictly diploid P1/P2)
     mat_c = np.zeros((G, len(genos)), dtype=np.int8)
     pat_c = np.zeros((G, len(genos)), dtype=np.int8)
     for i in range(G):
@@ -177,7 +201,7 @@ def main() -> None:
             cnv_chrs[cr["genotype"]].add(str(cr["chrom"]))
 
     # =========================================================================
-    # SECTION 2: PER-REPLICATE CNV ALLELIC FINGERPRINT (ALL 300 LIBRARIES!)
+    # SECTION 2: PER-REPLICATE CNV ALLELIC FINGERPRINT (ALL 300 LIBRARIES)
     # =========================================================================
     print("\n=== 2. PER-REPLICATE CNV ALLELIC FINGERPRINT (CN=1 DEL & CN=3 INS) ===")
     cnv_rep_rows = []
@@ -206,8 +230,8 @@ def main() -> None:
             is_del = ev["parental_origin"] == "paternal_nigra_del"
             pl = ploidy_map.get(g, "2n")
             # Flag anomalies:
-            #   DEL on 2n/3n_2M1P: expected med_fd >= 0.95 (if < 0.85 -> SWAP or mosaic!)
-            #   INS on 2n: expected med_fd ~ 0.33 (if > 0.44 -> SWAP or lost insertion!)
+            #   DEL on 2n/3n_2M1P: expected med_fd >= 0.95 (if < 0.85 -> SWAP or mosaic)
+            #   INS on 2n: expected med_fd ~ 0.33 (if > 0.44 -> SWAP or lost insertion)
             flag = False
             if is_del and med_fd < 0.85:
                 flag = True
@@ -236,9 +260,9 @@ def main() -> None:
     # SECTION 3: STRICT LOTO GENE-LEVEL ASE PROFILE MATCHING (300 RNA x 89 2n WGS)
     # =========================================================================
     print("\n=== 3. STRICT LEAVE-ONE-TREE-OUT (LOTO) GENE-LEVEL ASE PROFILE MATCHING ===")
-    # Precompute per-tree pooled diploid ASE (excluding known bad runs SRR12240219, and note we test ALL 300 runs!)
+    # Precompute per-tree pooled diploid ASE (excluding known bad runs SRR12240219, and note we test ALL 300 runs)
     # Wait: to avoid ANY leakage when building training averages, use median across clean reps per tree,
-    # and strictly exclude query tree q (ALL 3 of its reps!) from BOTH gene selection AND class means!
+    # and strictly exclude query tree q (ALL 3 of its reps) from BOTH gene selection AND class means
     run_meta_list = []
     for _, r in meta_rna.iterrows():
         acc = r["run_accession"]
@@ -255,7 +279,7 @@ def main() -> None:
     rm_df = pd.DataFrame(run_meta_list)
 
     # Precompute per-tree clean-rep summed ASE for the 88 confirmed 2n SO598SL training candidates
-    # (Also guard against known rep-swap SRR12766962 only? NO! Keep it RAW first so we prove LOTO catches it UNASSISTED!)
+    # (Also guard against known rep-swap SRR12766962 only? NO Keep it RAW first so we prove LOTO catches it UNASSISTED)
     tree_d = np.zeros((G, len(genos)), dtype=np.int32)
     tree_n = np.zeros((G, len(genos)), dtype=np.int32)
     for _, r in rm_df.iterrows():
@@ -283,7 +307,7 @@ def main() -> None:
     cand_2n_idx = [g2i[g] for g in all_2n_geos]
     cand_2n_genos = list(all_2n_geos)
     # Precompute sufficient statistics (count, sum_f, sum_f2) per (gene, class) across ALL 88 learning trees
-    # -> Exact O(1) Leave-One-Tree-Out subtraction for ANY query tree q!!
+    # -> Exact O(1) Leave-One-Tree-Out subtraction for ANY query tree q
     cnt_tot = np.zeros((G, 4), dtype=np.int32)
     sum_tot = np.zeros((G, 4), dtype=np.float64)
     sum2_tot = np.zeros((G, 4), dtype=np.float64)
@@ -302,7 +326,7 @@ def main() -> None:
     # Precompute per-run f_delt matrix for dp>=15
     run_f = np.where(dp_run >= 15, d_run / np.maximum(dp_run, 1), np.nan).astype(np.float32)
 
-    # Also build maternal-only (2-class M1/M2) LOTO sufficient stats so we can check 3n_1M2P triploids too!
+    # Also build maternal-only (2-class M1/M2) LOTO sufficient stats so we can check 3n_1M2P triploids too
     m_train_ok = np.zeros((G, len(genos)), dtype=bool)
     for gi, g in enumerate(genos):
         if g not in so598_2n_set:
@@ -324,7 +348,7 @@ def main() -> None:
             msum_tot[m, k] += f[m]
             msum2_tot[m, k] += f[m] * f[m]
 
-    # Exact LOTO evaluation for EVERY tree q (1..100) and all 3 of its RNA libraries!
+    # Exact LOTO evaluation for EVERY tree q (1..100) and all 3 of its RNA libraries
     loto_rows = []
     null_scores_2n = []
     self_scores_2n = []
@@ -338,7 +362,7 @@ def main() -> None:
             cand_chr_ok[:, ci] = np.array([ch not in bad for ch in chr_of_g])
 
     for q_idx, q_geno in enumerate(genos):
-        # 1. Exact O(1) LOTO subtraction of ENTIRE query tree q!
+        # 1. Exact O(1) LOTO subtraction of ENTIRE query tree q
         cnt_q = cnt_tot.copy()
         sum_q = sum_tot.copy()
         sum2_q = sum2_tot.copy()
@@ -352,7 +376,7 @@ def main() -> None:
                 sum_q[m, k] -= f[m]
                 sum2_q[m, k] -= f[m] * f[m]
 
-        # Compute exact LOTO R^2_MP per gene and select informative genes (R^2 >= 0.20, all 4 classes >= 4 trees!)
+        # Compute exact LOTO R^2_MP per gene and select informative genes (R^2 >= 0.20, all 4 classes >= 4 trees)
         n_all = cnt_q.sum(axis=1)
         min_c = cnt_q.min(axis=1)
         valid_g = (min_c >= 4) & (n_all >= 30)
@@ -372,7 +396,7 @@ def main() -> None:
         ok_p = (h_sel >= 0) & cand_chr_ok[sel_idx]
         p_mat = np.where(ok_p, delta_hat[np.arange(len(sel_idx))[:, None], np.maximum(h_sel, 0)], np.nan)
 
-        # Score each of the 3 RNA libraries assigned to tree q!
+        # Score each of the 3 RNA libraries assigned to tree q
         sub_rm = rm_df[rm_df["genotype"] == q_geno]
         q_bad_chrs = cnv_chrs[q_geno]
         q_chr_ok = np.array([ch not in q_bad_chrs for ch in chr_of_g[sel_idx]])
@@ -382,7 +406,7 @@ def main() -> None:
             y_raw = run_f[sel_idx, ri]
             y_dev = y_raw - g_mean[:, 0]
             # Restrict query library to non-CNV chromosomes of q_geno? Wait: if q_geno was swapped with
-            # another tree, excluding q_geno's CNV chrs still leaves 15-19 diploid chrs (thousands of genes!)
+            # another tree, excluding q_geno's CNV chrs still leaves 15-19 diploid chrs (thousands of genes)
             y_ok = np.isfinite(y_dev) & q_chr_ok
             scores = np.full(len(cand_2n_idx), np.nan, dtype=np.float64)
             n_genes_used = 0
@@ -444,8 +468,8 @@ def main() -> None:
     loto_df["self_z_vs_null"] = ((loto_df["self_score"] - null_mean) / null_sd).round(2)
     loto_df["rank1_z_vs_null"] = ((loto_df["rank1_score"] - null_mean) / null_sd).round(2)
 
-    # Also compute within-genotype replicate-to-replicate RNA ASE correlation across R^2>=0.20 genes!
-    # (Catches single-rep swaps even on triploids & verifies if a mismatched 2n rep matches another tree's RNA!)
+    # Also compute within-genotype replicate-to-replicate RNA ASE correlation across R^2>=0.20 genes
+    # (Catches single-rep swaps even on triploids & verifies if a mismatched 2n rep matches another tree's RNA)
     global_n = cnt_tot.sum(axis=1)
     global_mu_c = np.where(cnt_tot > 0, sum_tot / np.maximum(cnt_tot, 1), 0.0)
     global_mu = np.where(global_n > 0, sum_tot.sum(axis=1) / np.maximum(global_n, 1), 0.0)
@@ -499,21 +523,21 @@ def main() -> None:
           f"med margin(self - best_other)={sub2n['margin_self_vs_best_other'].median():+.4f}")
     print(f"    Rank #1 self-match count: {(sub2n['self_rank'] == 1).sum()} / {len(sub2n)}")
 
-    # Print ANY 2n library where self_rank != 1 OR margin < 0.05 OR min_same_tree_rep_r < 0.65!
+    # Print ANY 2n library where self_rank = 1 OR margin < 0.upstream OR min_same_tree_rep_r < 0.65
     susp_2n = sub2n[(sub2n["self_rank"] != 1) | (sub2n["margin_self_vs_best_other"] < 0.05) | (sub2n["min_same_tree_rep_r"] < 0.65)]
     print(f"\n  SUSPECT / NON-RANK-1 / LOW-MARGIN 2n LIBRARIES (n={len(susp_2n)}):")
     if len(susp_2n):
         cols_show = ["run", "genotype", "rep", "mother", "rna_fnig", "self_score", "self_rank", "rank1_tree", "rank1_score", "margin_self_vs_best_other", "self_z_vs_null", "min_same_tree_rep_r", "best_other_rna_tree", "best_other_rna_r"]
         print(susp_2n[cols_show].to_string(index=False))
 
-    # Print Positive Controls (3 known swaps: 182 all 3 reps, 193 rep1, 150 rep2) + all 3n libraries!
+    # Print Positive Controls (3 known swaps: 182 all 3 reps, 193 rep1, 150 rep2) + all 3n libraries
     print("\n  POSITIVE-CONTROL CHECK ON KNOWN SWAPS (182, 193 rep1, 150 rep2) & ALL TRIPLOID TREES:")
     pos_df = loto_df[loto_df["genotype"].isin(["GWR_100_182", "GWR_100_193", "GWR_100_150", "GWR_100_53", "GWR_100_90", "GWR_100_483"])]
     cols_show = ["run", "genotype", "rep", "ploidy", "rna_fnig", "self_score", "self_rank", "rank1_tree", "rank1_score", "margin_r1_minus_r2", "rank1_z_vs_null", "min_same_tree_rep_r", "best_other_rna_tree", "best_other_rna_r"]
     print(pos_df[cols_show].to_string(index=False))
 
     # =========================================================================
-    # SECTION 4: IN-SILICO 2n<->2n SWAP POWER BENCHMARK (EMPIRICAL SENSITIVITY & FPR!)
+    # SECTION 4: IN-SILICO 2n<->2n SWAP POWER BENCHMARK (EMPIRICAL SENSITIVITY & FPR)
     # =========================================================================
     print("\n=== 4. IN-SILICO 2n<->2n SWAP POWER BENCHMARK (EXACT EMPIRICAL SENSITIVITY & FPR) ===")
     clean_2n_pos = sub2n[sub2n["genotype"].isin(so598_2n_set) & (sub2n["self_rank"] == 1)].index.to_numpy()

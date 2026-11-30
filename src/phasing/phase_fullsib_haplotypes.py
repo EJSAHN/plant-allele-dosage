@@ -320,7 +320,7 @@ def run_single_parent_phasing(
         w_obs: list[list[tuple[int, int, int]]] = []
         for b in range(ws, we):
             for si in snps_in_bin[b]:
-                # STRICT ZERO LEAKAGE: filter to learn_ok[t][b] (confirmed SO598SL DIP) BEFORE spectral init!
+                # STRICT ZERO LEAKAGE: filter to learn_ok[t][b] (confirmed SO598SL DIP) BEFORE spectral init
                 f_obs = [(t, u, v) for t, u, v in snp_obs[si] if learn_ok[t][b]]
                 if len(f_obs) >= 2:
                     w_obs.append(f_obs)
@@ -398,9 +398,9 @@ def run_single_parent_phasing(
     # Haldane transition probability per bin step
     p_trans = max(1e-5, min(0.25, 0.5 * (1.0 - math.exp(-2.0 * recomb_rate_per_mb * bin_size_mb))))
 
-    # 2. Phase-1 Global Chromosome-Wide LOTO-EM STRICTLY on learn_ok (confirmed SO598SL DIP) observations!
+    # 2. Phase-1 Global Chromosome-Wide LOTO-EM STRICTLY on learn_ok (confirmed SO598SL DIP) observations
     #    ZERO reads from PAT_DEL, PAT_INS, FLANK, OTHER_CNV, or AMBIGUOUS-mother trees EVER enter Phase 1,
-    #    guaranteeing mathematically exact zero leakage (even second-order via HMM transitions!).
+    #    guaranteeing mathematically exact zero leakage (even second-order via HMM transitions).
     n_snps = len(snp_bins)
     snp_llr = [0.0] * n_snps
     snp_active = [True] * n_snps
@@ -463,7 +463,7 @@ def run_single_parent_phasing(
             contrib_map = dict(contribs)
             snp_contrib_maps[si] = contrib_map
 
-            # Phase-1 E-step: ONLY learn_ok (DIP) bins receive emissions (with exact LOTO subtraction!)
+            # Phase-1 E-step: ONLY learn_ok (DIP) bins receive emissions (with exact LOTO subtraction)
             for t, u, v in obs:
                 if not learn_ok[t][b]:
                     continue
@@ -507,7 +507,7 @@ def run_single_parent_phasing(
         if it >= 3 and max_delta < 1e-4:
             break
 
-    # 3. Phase-2 One-Shot Frozen-SNP-Phase Scoring of ALL Trees & ALL Bins (2n CN=1/CN=3, 3n triploids, AMBIG mother!)
+    # 3. Phase-2 One-Shot Frozen-SNP-Phase Scoring of ALL Trees & ALL Bins (2n CN=1/CN=3, 3n triploids, AMBIG mother)
     #    SNP phases (snp_llr, snp_active) are FROZEN from Phase 1 and NEVER updated here.
     e_pos_final = [[0.0] * n_bins for _ in range(n_trees)]
     e_neg_final = [[0.0] * n_bins for _ in range(n_trees)]
@@ -766,7 +766,7 @@ def classify_cn3_paternal_zygosity(
     best_p = grp[best_grp]
     best_lab = max(post, key=post.get)
     # Goodness of fit: G-test only on components whose hypothesized unique-allele rate exceeds eps
-    # (an error-floor component is checked as an upper bound: observed rate must stay <= 0.05).
+    # (an error-floor component is checked as an upper bound: observed rate must stay <= 0.upstream).
     q1_b, q2_b = hyps[best_lab]
     g_stat = 0.0
     df = 0
@@ -858,7 +858,7 @@ def _phase_one_chromosome_worker(task: dict) -> dict:
         bin_size_mb=bin_size_mb, recomb_rate_per_mb=recomb_rate, eps=eps,
     )
 
-    # Independent 50/50 odd-vs-even SNP split-half cross-validation (evaluated strictly on 2n learning trees!)
+    # Independent 50/50 odd-vs-even SNP split-half cross-validation (evaluated strictly on 2n learning trees)
     mat_split = {}
     pat_split = {}
     if run_split:
@@ -1044,7 +1044,7 @@ def main() -> None:
                 if tok.strip():
                     extra_exclude.add(tok.strip())
 
-    # Phase-1 learning strictly restricted to confirmed 2n SO598SL full-sib diploids!
+    # Phase-1 learning strictly restricted to confirmed 2n SO598SL full-sib diploids
     is_learn = [
         is_so598[t] and (tree_ploidy[t] == "2n") and (genos[t] not in extra_exclude)
         for t in range(n_trees)
@@ -1110,7 +1110,7 @@ def main() -> None:
                     pass  # keep boundary bin as FLANK rather than downgrading to OTHER_CNV
                 elif row[b] != st:
                     row[b] = "OTHER_CNV"
-            # Mark +/-1 flanking bin (250 kb) as FLANK so CNV breakpoints never leak into M-step!
+            # Mark +/-1 flanking bin (250 kb) as FLANK so CNV breakpoints never leak into M-step
             for fb in (b0 - 1, b1):
                 if 0 <= fb < nb and row[fb] == "DIP":
                     row[fb] = "FLANK"
@@ -1304,7 +1304,7 @@ def main() -> None:
             fh.write("\t".join(str(r[c]) for c in zyg_cols) + "\n")
     os.replace(zyg_tmp, out_dir / "poplar100_cn3_paternal_zygosity.tsv")
 
-    # 9. Genome-wide phasing QC summary & strict pre-specified pass/fail gate (strictly on 2n learning trees!)
+    # 9. Genome-wide phasing QC summary & strict pre-specified pass/fail gate (strictly on 2n learning trees)
     chr_qcs = [results_by_chr[ch]["chr_qc"] for ch in MAIN_CHRS]
 
     def wmean_split(key: str, field: str, nfield: str) -> float | None:

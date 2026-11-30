@@ -1,4 +1,4 @@
-"""Step 7: Biological Dissection — Trans-Effects via Diploid Garnacha chr5, Cis-Heterozygosity Variance Test,
+"""Vitis biological dissection: diploid Garnacha Chr5 trans screen, cis-heterozygosity variance test,
 VIT_02s0033g00870 CODE3-vs-CODE4 Forensics, and Ensembl Plants / UniProt Annotation of All 126 Hemizygous Genes.
 """
 from __future__ import annotations
@@ -63,7 +63,7 @@ def main() -> None:
     t_meta["geno"] = t_meta["ena_sample_title"].str[:2]
     t_meta["context"] = t_meta["tissue"] + "_" + t_meta["stage_paper"]
 
-    # 1. Compute Garnacha GB/GT on CLEAN samples (excluding tissue-swapped ERR11156403 and stage-mislabeled ERR11156391!)
+    # 1. Compute Garnacha GB/GT on CLEAN samples (excluding tissue-swapped ERR11156403 and stage-mislabeled ERR11156391)
     # Check columns in garn_meta
     print("Garnacha meta columns:", list(garn_meta.columns))
     gt_clean = garn_meta[(garn_meta["geno_empirical_chr2"] == "GT") & (~garn_meta["run_accession"].isin(["ERR11156391", "ERR11156403"]))]["run_accession"].tolist()
@@ -74,7 +74,7 @@ def main() -> None:
     gb_mean = norm72[gb_clean].mean(axis=1)
     garn_ratio = pd.Series(np.where(gt_mean >= 10.0, gb_mean / gt_mean, np.nan), index=norm72.index, name="garn_GB_GT_clean")
 
-    # Also Skin Veraison/Post-Veraison in Garnacha (anthocyanin-active contexts!)
+    # Also Skin Veraison/Post-Veraison in Garnacha (anthocyanin-active contexts)
     gt_sk_vpm = garn_meta[(garn_meta["geno_empirical_chr2"] == "GT") & (garn_meta["tissue"] == "Skin") & (garn_meta["stage_resolved"].isin(["V", "PM"]))]["run_accession"].tolist()
     gb_sk_vpm = garn_meta[(garn_meta["geno_empirical_chr2"] == "GB") & (garn_meta["tissue"] == "Skin") & (garn_meta["stage_resolved"].isin(["V", "PM"]))]["run_accession"].tolist()
     garn_sk_vpm = pd.Series(
@@ -82,7 +82,7 @@ def main() -> None:
         index=norm72.index, name="garn_skin_VPM_GB_GT",
     )
 
-    # 2. Check chr5 C_g residuals vs Garnacha diploid chr5 GB/GT (Direct Quantitative Trans-Effect Test!)
+    # 2. Check chr5 C_g residuals vs Garnacha diploid chr5 GB/GT (Direct Quantitative Trans-Effect Test)
     v4 = gm4[(gm4["TT_mean_all"] >= 10.0) & (gm4["tt_ase_dp"] >= 20)].dropna(subset=["pooled_ratio_TB_TT", "f_rem_TT"]).copy()
     v4["garn_GB_GT_clean"] = garn_ratio.reindex(v4["gene_id"]).to_numpy()
     v4["garn_skin_VPM_GB_GT"] = garn_sk_vpm.reindex(v4["gene_id"]).to_numpy()
@@ -98,14 +98,14 @@ def main() -> None:
     print(f"  All chr5 phased genes (n={len(chr5_v4)}):    log2 Pearson r={r_tr_all:.4f} (P={p_tr_all:.3e}) | Spearman rho={rho_tr_all:.4f} (P={pr_tr_all:.3e})")
     print(f"  Excl VIT_05s0136g00260 (n={len(chr5_v4_no)}): log2 Pearson r={r_tr_no:.4f} (P={p_tr_no:.3e}) | Spearman rho={rho_tr_no:.4f} (P={pr_tr_no:.3e})")
 
-    # Inspect ALL chr5 genes with |log2(C_g)| > 0.25 or |log2(garn_GB_GT)| > 0.30!
+    # Inspect ALL chr5 genes with |log2(C_g)| > 0.25 or |log2(garn_GB_GT)| > 0.30
     print("\n  Chr5 phased genes with largest |log2(C_g)| vs their DIPLOID Garnacha GB/GT:")
     chr5_v4["abs_log2_C"] = np.abs(np.log2(chr5_v4["cis_comp_C"]))
     print(chr5_v4.sort_values("abs_log2_C", ascending=False).head(12)[
         ["gene_id", "hemi_segment", "f_rem_TT", "pooled_ratio_TB_TT", "cis_comp_C", "garn_GB_GT_clean", "garn_skin_VPM_GB_GT"]
     ].round(3).to_string(index=False))
 
-    # 3. Exact split-half reliabilities r_xx, r_yy, r_xy (Flesh vs Skin) in CODE4 N-masked!
+    # 3. Exact split-half reliabilities r_xx, r_yy, r_xy (Flesh vs Skin) in CODE4 N-masked
     ct4 = gm4.dropna(subset=["f_rem_TT_flesh", "f_rem_TT_skin", "ratio_flesh", "ratio_skin"]).copy()
     ct4_no = ct4[ct4["gene_id"] != "VIT_05s0136g00260"].copy()
     print("\n=== 2. CROSS-TISSUE RELIABILITY DECOMPOSITION (CODE4 N-MASKED) ===")
@@ -119,8 +119,8 @@ def main() -> None:
         r_dis = 0.5 * (r_f2s + r_s2f) / np.sqrt(r_xx * r_yy)
         print(f"  {lbl:36s} (n={len(sub)}): r_xx(f_rem Fl vs Sk)={r_xx:.4f} (rho={rho_xx:.4f}) | r_yy(TB/TT Fl vs Sk)={r_yy:.4f} (rho={rho_yy:.4f}) | r_disatt={r_dis:.4f} (R^2_bio={r_dis**2:.3f})")
 
-    # 4. CIS-HETEROZYGOSITY vs |TB/TT - 0.50| ACROSS ALL 126 WGS-CONFIRMED HEMIZYGOUS GENES!
-    # Count TT WGS heterozygous SNPs inside gene body + 2kb upstream/downstream from CODE4 N-masked ASE table!
+    # 4. CIS-HETEROZYGOSITY vs |TB/TT - 0.50| ACROSS ALL 126 WGS-CONFIRMED HEMIZYGOUS GENES
+    # Count TT WGS heterozygous SNPs inside gene body + 2kb upstream/downstream from CODE4 N-masked ASE table
     hemi126 = dosage[(dosage["cn_class"] == "WGS_confirmed_hemi")].copy()
     hemi126["TT_mean_c4"] = norm_c4[t_meta[t_meta["geno"] == "TT"]["run_accession"]].mean(axis=1).reindex(hemi126["gene_id"]).to_numpy()
     hemi126["TB_mean_c4"] = norm_c4[t_meta[t_meta["geno"] == "TB"]["run_accession"]].mean(axis=1).reindex(hemi126["gene_id"]).to_numpy()
@@ -170,7 +170,7 @@ def main() -> None:
     print(f"  Low-het  half (n={len(lo_het)}, med het/kb={lo_het['wgs_tt_het_per_kb'].median():.2f}): med |TB/TT-0.5|={lo_het['dev_from_05'].median():.4f}, SD(TB/TT)={lo_het['ratio_c4'].std():.4f}")
     print(f"  Mann-Whitney |TB/TT-0.5| P={p_hl:.3e} | Levene SD(TB/TT) P={p_lev:.3e}")
 
-    # 5. Forensic dissection of VIT_02s0033g00870 (why CODE3 TB/TT=0.008 -> CODE4 TB/TT=0.111!)
+    # 5. Forensic dissection of VIT_02s0033g00870 (why CODE3 TB/TT=0.008 -> CODE4 TB/TT=0.111)
     print("\n=== 4. FORENSICS OF VIT_02s0033g00870 (CODE3 vs CODE4 N-MASK RECOVERY) ===")
     gid870 = "VIT_02s0033g00870"
     for ctx in sorted(t_meta["context"].unique()):
@@ -183,14 +183,14 @@ def main() -> None:
     print("  CODE3 phased SNPs:", s3[s3["gene_id"] == gid870][["pos", "rem_dir", "tt_rna_rem", "tt_rna_lost", "tb_rna_rem", "tb_rna_lost"]].to_dict("records"))
     print("  CODE4 phased SNPs:", s4[s4["gene_id"] == gid870][["pos", "rem_dir", "tt_rna_rem", "tt_rna_lost", "tb_rna_rem", "tb_rna_lost"]].to_dict("records"))
 
-    # 6. Fetch curated Ensembl Plants annotations for ALL 126 WGS-confirmed hemizygous genes!
+    # 6. Fetch curated Ensembl Plants annotations for ALL 126 WGS-confirmed hemizygous genes
     print("\n=== 5. FETCHING CURATED ENSEMBL PLANTS ANNOTATIONS FOR ALL 126 HEMIZYGOUS GENES ===")
     ann = fetch_ensembl_plants_annotations(hemi126["gene_id"].tolist())
     print(f"  Retrieved annotations for {len(ann)}/{len(hemi126)} genes from Ensembl Plants REST.")
     hemi126["display_name"] = hemi126["gene_id"].map(lambda g: ann.get(g, {}).get("display_name", ""))
     hemi126["ensembl_description"] = hemi126["gene_id"].map(lambda g: ann.get(g, {}).get("description", ""))
 
-    # Merge CODE4 ASE model + Garnacha ratio onto master 126-gene table!
+    # Merge CODE4 ASE model + Garnacha ratio onto master 126-gene table
     master = hemi126.merge(
         gm4[["gene_id", "n_snps", "tt_ase_dp", "f_rem_TT", "cis_comp_C", "f_rem_TT_flesh", "ratio_flesh", "f_rem_TT_skin", "ratio_skin"]],
         on="gene_id", how="left",
@@ -199,7 +199,45 @@ def main() -> None:
     master["garn_skin_VPM_GB_GT"] = garn_sk_vpm.reindex(master["gene_id"]).to_numpy()
     master.to_csv(RES / "tempranillo_126_hemizygous_master_annotated.csv", index=False)
 
-    # Print key genes with their curated Ensembl Plants functional descriptions!
+    # Export official six-context N-masked dosage table (tempranillo_code4_context6_official.csv)
+    g_qc72 = pd.read_csv(RES / "sample_qc_and_garnacha_diagnostics.csv")
+    g_qc72["resolved_geno"] = g_qc72["geno_from_fastq"].fillna(g_qc72["geno_from_title"]).astype(str)
+    temp_meta = g_qc72[g_qc72["cultivar"] == "Tempranillo"].copy()
+    hemi_126_ids = set(master["gene_id"])
+    ctrl_ids = set(dosage.loc[dosage["cn_class"] == "WGS_confirmed_diploid_ctrl", "gene_id"])
+    rng_ctx = np.random.default_rng(2026)
+    ctx_rows = []
+    for tissue in ["Flesh", "Skin"]:
+        for stage in ["PV", "V", "M"]:
+            tt_runs = list(temp_meta[(temp_meta["resolved_geno"] == "TT") & (temp_meta["tissue"] == tissue) & (temp_meta["stage_code_ena"] == stage)]["run_accession"])
+            tb_runs = list(temp_meta[(temp_meta["resolved_geno"] == "TB") & (temp_meta["tissue"] == tissue) & (temp_meta["stage_code_ena"] == stage)]["run_accession"])
+            tt_m = norm_c4[tt_runs].mean(axis=1)
+            tb_m = norm_c4[tb_runs].mean(axis=1)
+            h_idx = [g for g in hemi_126_ids if g in tt_m.index and tt_m[g] >= 20.0]
+            h_rat = (tb_m.loc[h_idx] / tt_m.loc[h_idx]).to_numpy(dtype=float)
+            c_idx = [g for g in ctrl_ids if g in tt_m.index and tt_m[g] >= 20.0]
+            c_rat = (tb_m.loc[c_idx] / tt_m.loc[c_idx]).to_numpy(dtype=float)
+            h_med = float(np.median(h_rat))
+            c_med = float(np.median(c_rat))
+            boot = np.median(rng_ctx.choice(h_rat, size=(2000, len(h_rat)), replace=True), axis=1)
+            p_vs_05 = float(stats.wilcoxon(h_rat - 0.50).pvalue)
+            ctx_rows.append({
+                "context": f"{tissue}_{stage}",
+                "tissue": tissue,
+                "stage_official": stage,
+                "n_hemi_expr20": len(h_idx),
+                "hemi_median_code4_nmask": round(h_med, 4),
+                "hemi_ci95_lo": round(float(np.percentile(boot, 2.5)), 4),
+                "hemi_ci95_hi": round(float(np.percentile(boot, 97.5)), 4),
+                "n_ctrl_expr20": len(c_idx),
+                "ctrl_median_code4_nmask": round(c_med, 4),
+                "ctrl_adj_hemi_median": round(h_med / c_med, 4),
+                "wilcoxon_p_vs_050": p_vs_05,
+            })
+    pd.DataFrame(ctx_rows).to_csv(RES / "tempranillo_code4_context6_official.csv", index=False)
+
+
+    # Print key genes with their curated Ensembl Plants functional descriptions
     spotlight_ids = [
         "VIT_05s0136g00260",  # sole severe trans outlier (chr5A)
         "VIT_05s0062g00140",  # apparent comp (TB/TT=0.892, f_rem=0.979)

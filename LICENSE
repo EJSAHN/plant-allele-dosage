@@ -1,6 +1,12 @@
 MIT License
 
-Copyright (c) 2026 Ezekiel Ahn, Insuck Baek, Moon S. Kim, and Lyndel W. Meinhardt
+U.S. Government Work Notice:
+This software was created by employees of the United States Department of
+Agriculture, Agricultural Research Service (USDA-ARS) as part of their official
+duties. Under 17 U.S.C. 105, copyright protection is not available within the
+United States for works of the U.S. Government. Outside the United States, and
+to the extent any copyright applies, this software is made available under the
+MIT License below.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,9 +25,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----
-U.S. Government Work Notice:
-Contributions created by employees of the U.S. Department of Agriculture,
-Agricultural Research Service (USDA-ARS) as part of their official duties are
-not subject to domestic copyright protection under 17 U.S.C. 105.

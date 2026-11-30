@@ -1,4 +1,4 @@
-"""Step 10 (v3.3): Generate 5 Main Figures + 4 Supplemental Figures (300 DPI PNG + vector PDF)
+"""Generate 5 Main Figures + 4 Supplemental Figures (300 DPI PNG + vector PDF)
 for Two-Species (Vitis + Populus) The Plant Cell submission.
 
 100% relative-path portable (zero hardcoded local paths).
@@ -89,7 +89,12 @@ def save_fig(fig, name: str):
 
 
 def main() -> None:
-    canon = json.loads((RES / "v33_canonical_stats.json").read_text(encoding="utf-8"))
+    summary_dir = PROJ / "data" / "summary_tables"
+    def load_res_path(fname: str) -> Path:
+        p = RES / fname
+        return p if p.exists() else summary_dir / fname
+
+    canon = json.loads(load_res_path("v33_canonical_stats.json").read_text(encoding="utf-8"))
     gv = canon["grapevine"]
     pop = canon["populus"]
 
@@ -126,8 +131,8 @@ def main() -> None:
     ploidy_df = pd.read_csv(C6_DIR / "aggregated" / "poplar100_wgs_ploidy.tsv", sep="\t")
     phs_qc = json.loads((C6_DIR / "aggregated" / "poplar_code6_phasing_qc.json").read_text(encoding="utf-8"))
     snp_gene_df = pd.read_csv(C5_DIR / "parent_qc" / "exonic_diag_snps_gene_summary.tsv.gz", sep="\t")
-    e2_tree88 = pd.read_csv(RES / "v31_e2_per_tree_88diploids.csv")
-    tri_bins = pd.read_csv(RES / "v33_triploid_binned_curves.csv")
+    e2_tree88 = pd.read_csv(load_res_path("v31_e2_per_tree_88diploids.csv"))
+    tri_bins = pd.read_csv(load_res_path("v33_triploid_binned_curves.csv"))
 
     d_ge = df_del[(df_del["dp_all"] >= 100) & df_del["f_all"].between(0.05, 0.95) & (df_del["R_all"] > 0)].copy()
     d_ge["C_all"] = d_ge["R_all"] / d_ge["f_all"]
@@ -362,7 +367,7 @@ def main() -> None:
         ncol=2, fontsize=6.9, columnspacing=0.85, handletextpad=0.35, borderaxespad=0.2,
     )
 
-    # Panel B: Explicit np.nan line break + legend ABOVE axes (zero overlap with LOH or gap!)
+    # Panel B: Explicit np.nan line break + legend ABOVE axes (zero overlap with LOH or gap)
     ax = fig.add_subplot(gs[0, 1]); panel_label(ax, "B", y=1.25)
     loh_sub = g_loh[(g_loh["start_mb"] >= 13.0) & (g_loh["end_mb"] <= 17.0)].sort_values("start_mb").reset_index(drop=True)
     mids = 0.5 * (loh_sub["start_mb"] + loh_sub["end_mb"]).to_numpy()
@@ -387,7 +392,7 @@ def main() -> None:
         ncol=2, fontsize=6.7, columnspacing=0.8, handletextpad=0.35, borderaxespad=0.2,
     )
 
-    # Panel C: Legend ABOVE axes so x=0 vertical dashed line & gray band are 100% unobstructed!
+    # Panel C: Legend ABOVE axes so x=0 vertical dashed line & gray band are 100% unobstructed
     ax = fig.add_subplot(gs[1, 0]); panel_label(ax, "C", y=1.25)
     chr5_m = g126[(g126["chr"].astype(str) == "5") & g126["f_rem_TT"].notna() & g126["garn_GB_GT_clean"].notna()].copy()
     l2_gb = np.log2(chr5_m["garn_GB_GT_clean"].clip(lower=1e-3))
@@ -474,7 +479,7 @@ def main() -> None:
         ncol=3, fontsize=7.0, columnspacing=0.8, handletextpad=0.35, borderaxespad=0.2,
     )
 
-    # Panel B: Non-overlapping side-by-side Hexbin (left) + Unclipped log2 vector panel (right)!
+    # Panel B: Non-overlapping side-by-side Hexbin (left) + Unclipped log2 vector panel (right)
     gs_4b = gs[0, 1].subgridspec(1, 2, width_ratios=[1.48, 0.85], wspace=0.40)
     ax_4b_hdr = fig.add_subplot(gs[0, 1], frameon=False)
     ax_4b_hdr.set_xticks([]); ax_4b_hdr.set_yticks([])
@@ -519,7 +524,7 @@ def main() -> None:
     ax_in.set_ylabel(r"$\log_2 R_{\mathrm{del}}$", fontsize=7.6, labelpad=1.5)
     ax_in.tick_params(labelsize=7.2)
 
-    # Panel C: 78/78 events & 52/52 trees!
+    # Panel C: 78/78 events & 52/52 trees
     ax = fig.add_subplot(gs[1, 0]); panel_label(ax, "C", y=1.15)
     ev78 = ev_master[(ev_master["cnv_type"] == "CN1_paternal_nigra_del") & (ev_master["n_genes_pure"] >= 15)].sort_values("ev_rho").reset_index(drop=True)
     ax.bar(np.arange(len(ev78)), ev78["ev_rho"], width=0.82, color=BLUE, alpha=0.86, edgecolor="none")
@@ -573,7 +578,7 @@ def main() -> None:
     fig = plt.figure(figsize=(9.5, 7.8))
     gs = gridspec.GridSpec(2, 2, hspace=0.58, wspace=0.46)
 
-    # Panel A: ZERO box overlapping curves/ribbons — stats placed cleanly above plot!
+    # Panel A: ZERO box overlapping curves/ribbons — stats placed cleanly above plot
     ax = fig.add_subplot(gs[0, 0]); panel_label(ax, "A", y=1.24)
     edges_p = np.linspace(0.15, 0.85, 15)
     px, p_del_m, p_del_q1, p_del_q3, p_ins_m, p_ins_q1, p_ins_q3 = [], [], [], [], [], [], []
@@ -607,7 +612,7 @@ def main() -> None:
     ax.set_title("Reciprocal CN=1 and CN=3 on 2,783 genes", pad=22)
     ax.legend(frameon=False, loc="upper right", fontsize=7.1)
 
-    # Panel B: Stats placed cleanly above plot so ZERO hexagons are covered!
+    # Panel B: Stats placed cleanly above plot so ZERO hexagons are covered
     ax = fig.add_subplot(gs[0, 1]); panel_label(ax, "B", y=1.24)
     ax.hexbin(i_al["pred_f_ins"], i_al["var_f_delt"], gridsize=32, cmap="YlGn", mincnt=1, bins="log")
     ax.plot([0, 0.96], [0, 0.96], ls="--", lw=1.1, color=CHAR, label=r"$f_{\mathrm{delt}} / (2 - f_{\mathrm{delt}})$")
@@ -626,7 +631,7 @@ def main() -> None:
     ax.set_title("Relative allelic scaling inside CN=3 trisomies", pad=28)
     ax.legend(frameon=False, loc="lower right", fontsize=7.1)
 
-    # Panel C: Legend ABOVE axes, corner callouts cleanly in wide-open corners!
+    # Panel C: Legend ABOVE axes, corner callouts cleanly in wide-open corners
     ax = fig.add_subplot(gs[1, 0]); panel_label(ax, "C", y=1.22)
     e1_12 = pop["E1_triploid_controls"]["3n_1M2P"]
     e1_21 = pop["E1_triploid_controls"]["3n_2M1P"]
@@ -661,7 +666,7 @@ def main() -> None:
         ncol=3, fontsize=7.0, columnspacing=0.9, handletextpad=0.35, borderaxespad=0.2,
     )
 
-    # Panel D: Two-Species Synthesis (Tree-level medians + proper italics!)
+    # Panel D: Two-Species Synthesis (Tree-level medians + proper italics)
     ax = fig.add_subplot(gs[1, 1]); panel_label(ax, "D", x=-0.22, y=1.22)
     e2 = pop["E2_birchler_gene_balance"]
     e2_pt = pop["E2_per_tree_88diploids"]["categories"]
@@ -949,7 +954,7 @@ def main() -> None:
     fig = plt.figure(figsize=(9.5, 7.5))
     gs = gridspec.GridSpec(2, 2, hspace=0.52, wspace=0.33, width_ratios=[1.18, 1.0])
 
-    # Panel A: Non-overlapping side-by-side Hexbin (left) + Unclipped log2 vector panel (right)!
+    # Panel A: Non-overlapping side-by-side Hexbin (left) + Unclipped log2 vector panel (right)
     gs_s4a = gs[0, 0].subgridspec(1, 2, width_ratios=[1.48, 0.85], wspace=0.40)
     ax_s4a_hdr = fig.add_subplot(gs[0, 0], frameon=False)
     ax_s4a_hdr.set_xticks([]); ax_s4a_hdr.set_yticks([])
@@ -994,7 +999,7 @@ def main() -> None:
     ax_in3.set_ylabel(r"$\log_2 R_{\mathrm{ins}}$", fontsize=7.6, labelpad=1.5)
     ax_in3.tick_params(labelsize=7.2)
 
-    # Panel B: Legend ABOVE axes so ZERO scatter dots are covered!
+    # Panel B: Legend ABOVE axes so ZERO scatter dots are covered
     ax = fig.add_subplot(gs[0, 1]); panel_label(ax, "B", y=1.29)
     ev_c = pop["primary_A1_A2"]["event_level_checks"]
     t_c1 = pop["v31_additions"]["tree_level_CN1"]
@@ -1016,7 +1021,7 @@ def main() -> None:
         ncol=1, fontsize=6.7, handletextpad=0.35, borderaxespad=0.15,
     )
 
-    # Panel C: FULL-RANGE y-axis (0.52-1.62) showing ALL 88/88 points + OLS & HC3 P-values!
+    # Panel C: FULL-RANGE y-axis (0.52-1.62) showing ALL 88/88 points + OLS & HC3 P-values
     ax = fig.add_subplot(gs[1, 0]); panel_label(ax, "C", x=-0.14, y=1.15)
     e2_s = pop["E2_v32_full_sensitivity"]
     mb_all = e2_tree88["any_code6_cnv_mb"].to_numpy()

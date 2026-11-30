@@ -59,8 +59,8 @@ def test_triploid_phasing_simulation() -> None:
 
     # Tree roles:
     #   0..87  : 88 confirmed 2n SO598SL diploids
-    #   88..97 : 10 whole-genome 3n_1M2P paternal triploids (1M + both P1 & P2!)
-    #   98     : 1 whole-genome 3n_2M1P maternal triploid (both M1 & M2 + 1P!)
+    #   88..97 : 10 whole-genome 3n_1M2P paternal triploids (1M + both P1 & P2)
+    #   98     : 1 whole-genome 3n_2M1P maternal triploid (both M1 & M2 + 1P)
     #   99     : 1 AMBIGUOUS mother 2n tree
     is_so598 = [True] * 99 + [False]
     tree_ploidy = ["2n"] * 88 + ["3n_1M2P"] * 10 + ["3n_2M1P"] + ["2n"]
@@ -84,7 +84,7 @@ def test_triploid_phasing_simulation() -> None:
         true_mat.append(mr)
         true_pat.append(pr)
 
-    # Inject 8 CN=1 PAT_DEL and 6 CN=3 PAT_INS on 2n trees, plus 1 PAT_DEL on 3n_2M1P tree 98!
+    # Inject 8 CN=1 PAT_DEL and 6 CN=3 PAT_INS on 2n trees, plus 1 PAT_DEL on 3n_2M1P tree 98
     cn_state = [["DIP"] * n_bins for _ in range(n_trees)]
     for t in range(8):
         b0 = rng.randint(10, 50)
@@ -129,7 +129,7 @@ def test_triploid_phasing_simulation() -> None:
                     if not is_so598[t]:
                         q = 0.5 if rng.random() < 0.5 else eps
                     elif pl == "3n_2M1P":
-                        # Carries BOTH M1 and M2 -> 1 unique out of 3 copies at ALL maternal SNPs!
+                        # Carries BOTH M1 and M2 -> 1 unique out of 3 copies at ALL maternal SNPs
                         q = 1.0 / 3.0
                     elif pl == "3n_1M2P":
                         has_u = (true_mat[t][b] == 1) if ph == 1 else (true_mat[t][b] == 0)
@@ -144,7 +144,7 @@ def test_triploid_phasing_simulation() -> None:
                             q = 0.5 - 0.5 * eps
                 else:  # paternal
                     if pl == "3n_1M2P":
-                        # Carries BOTH P1 and P2 -> 1 unique out of 3 copies at ALL paternal SNPs!
+                        # Carries BOTH P1 and P2 -> 1 unique out of 3 copies at ALL paternal SNPs
                         q = 1.0 / 3.0
                     elif pl == "3n_2M1P":
                         if st == "PAT_DEL":
@@ -168,7 +168,7 @@ def test_triploid_phasing_simulation() -> None:
     mat_bins, mat_obs = sim_snps("maternal", 600)
     pat_bins, pat_obs = sim_snps("paternal", 440)
 
-    # Compare v1.0.0 (triploids IN learning!) vs v1.1.0 (triploids EXCLUDED from Phase 1 + 1/3 Phase 2!)
+    # Compare v1.0.0 (triploids IN learning) vs v1.1.0 (triploids EXCLUDED from Phase 1 + 1/3 Phase 2)
     p_v100 = phs_mod.run_single_parent_phasing(n_trees, n_bins, "paternal", pat_bins, pat_obs, cn_state, is_so598, tree_ploidy=["2n"] * n_trees)
     p_v110 = phs_mod.run_single_parent_phasing(n_trees, n_bins, "paternal", pat_bins, pat_obs, cn_state, is_learn_v110, tree_ploidy=tree_ploidy)
     m_v110 = phs_mod.run_single_parent_phasing(n_trees, n_bins, "maternal", mat_bins, mat_obs, cn_state, is_learn_v110, tree_ploidy=tree_ploidy)
@@ -201,12 +201,12 @@ def test_triploid_phasing_simulation() -> None:
     p10_all, p10_hc, _, _ = eval_subset(p_v100["gamma"], true_pat, list(range(88)), check_dip_only=True)
     p11_all, p11_hc, _, p_flip = eval_subset(p_v110["gamma"], true_pat, list(range(88)), check_dip_only=True)
     m11_all, m11_hc, _, m_flip = eval_subset(m_v110["gamma"], true_mat, list(range(88)))
-    # Check 3n_1M2P maternal accuracy (with q=1/3 in Phase 2!)
+    # Check 3n_1M2P maternal accuracy (with q=1/3 in Phase 2)
     m3n_all, m3n_hc, m3n_cov, _ = eval_subset(m_v110["gamma"], true_mat, list(range(88, 98)))
-    # Check 3n_2M1P paternal accuracy (with q=1/3 in Phase 2!)
+    # Check 3n_2M1P paternal accuracy (with q=1/3 in Phase 2)
     p3n_all, p3n_hc, p3n_cov, _ = eval_subset(p_v110["gamma"], true_pat, [98], check_dip_only=True)
 
-    # Verify strict neutral 0.500 on 3n_1M2P paternal and 3n_2M1P maternal!
+    # Verify strict neutral 0.500 on 3n_1M2P paternal and 3n_2M1P maternal
     max_dev_3n1m2p_pat = max(abs(p_v110["gamma"][t][b] - 0.5) for t in range(88, 98) for b in range(n_bins))
     max_dev_3n2m1p_mat = max(abs(m_v110["gamma"][98][b] - 0.5) for b in range(n_bins))
 
@@ -215,7 +215,7 @@ def test_triploid_phasing_simulation() -> None:
     rp_e = phs_mod.run_single_parent_phasing(n_trees, n_bins, "paternal", pat_bins[1::2], pat_obs[1::2], cn_state, is_learn_v110, tree_ploidy=tree_ploidy)
     p11_sh = phs_mod.compute_split_half_concordance(rp_o["gamma"], rp_e["gamma"], is_learn_v110, cn_state, "paternal")
 
-    # Bit-for-bit ZERO-LEAKAGE proof: maliciously corrupt ALL 11 triploids + AMBIG mother + all CNVs!
+    # Bit-for-bit ZERO-LEAKAGE proof: maliciously corrupt ALL 11 triploids + AMBIG mother + all CNVs
     pat_obs_corrupt = []
     for si, obs in enumerate(pat_obs):
         b = pat_bins[si]

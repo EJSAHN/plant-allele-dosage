@@ -526,7 +526,7 @@ def main() -> None:
     dip_fnig_pooled = dip_n_tot / (dip_d_tot + dip_n_tot) if (dip_d_tot + dip_n_tot) > 0 else None
     dip_fnig_bin_med = median_safe(bin_dip_fnigs)
 
-    # Pool per-tree ref-bias QC & mapping stats (restrict ref-bias tallies to 2n trees!)
+    # Pool per-tree ref-bias QC & mapping stats (restrict ref-bias tallies to 2n trees)
     rb_d_rD = rb_n_rD = rb_d_rN = rb_n_rN = 0
     mat_rb_tot = [0, 0, 0, 0]
     pat_rb_tot = [0, 0, 0, 0]

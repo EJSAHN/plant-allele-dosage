@@ -1,4 +1,4 @@
-"""Step 6: Complete CODE4 N-Masked Verification Suite (N-Mask vs Standard, INDEL +-100bp, chr9 WGS, Biological Tests).
+"""Vitis N-masked alignment verification (N-mask vs. standard reference, +/-100 bp INDEL filtering, Chr9 WGS audit).
 
 Rigorous verification checks for The Plant Cell:
   1. Re-normalize CODE4 N-masked 36 Tempranillo counts and confirm dosage invariance vs CODE3.
@@ -158,7 +158,7 @@ def build_code4_norm_counts(manifest: pd.DataFrame, t_meta: pd.DataFrame) -> pd.
         cols[acc] = df[acc].to_numpy(dtype=np.float64)
     raw = pd.DataFrame(cols, index=gene_ids)
 
-    # Exact same DESeq2 median-of-ratios size factor on diploid non-chr2/5 protein-coding genes!
+    # Exact same DESeq2 median-of-ratios size factor on diploid non-chr2/5 protein-coding genes
     dip_genes = manifest[(manifest["biotype"] == "protein_coding") & (~manifest["chr"].isin(["2", "5"]))]["gene_id"]
     sub = raw.loc[raw.index.intersection(dip_genes)].to_numpy()
     pos_mask = np.all(sub > 0, axis=1)
@@ -191,7 +191,7 @@ def main() -> None:
     tt_by_rep = {r: t_meta[(t_meta["geno"] == "TT") & (t_meta["rep"] == r)]["run_accession"].tolist() for r in (1, 2, 3)}
     tb_by_rep = {r: t_meta[(t_meta["geno"] == "TB") & (t_meta["rep"] == r)]["run_accession"].tolist() for r in (1, 2, 3)}
 
-    # 1. Compare CODE4 N-masked expression dosage vs CODE3 Standard expression dosage!
+    # 1. Compare CODE4 N-masked expression dosage vs CODE3 Standard expression dosage
     d = dosage_c3[["gene_id", "chr", "start", "end", "biotype", "cn_class", "hemi_segment", "is_myba_region",
                    "TT_wgs_depth", "TB_wgs_depth", "TB_TT_wgs_norm_ratio",
                    "TT_mean_all", "TB_mean_all", "pooled_ratio_TB_TT"]].copy()
@@ -212,7 +212,7 @@ def main() -> None:
     print(f"  WGS_confirmed_ctrl (n={len(ctrl_d)}): CODE4 RNA TB/TT med = {cm4:.4f} [{clo4:.4f}, {chi4:.4f}]")
     print(f"  Gene-level concordance CODE3 vs CODE4 (n={len(both_hemi)}): Pearson r = {r_c3_c4:.6f}, Spearman rho = {rho_c3_c4:.6f}, max|diff| = {np.max(np.abs(both_hemi['ratio_c4'] - both_hemi['ratio_c3'])):.4f}")
 
-    # 2. Scan CODE4 N-masked ASE table AND tag exact distance to nearest WGS INDEL!
+    # 2. Scan CODE4 N-masked ASE table AND tag exact distance to nearest WGS INDEL
     print("\nLoading Ensembl 12X.52 exonic intervals & 20,003 WGS INDELs...")
     exon_lookup = build_exon_lookup(load_exonic_intervals(C3_DIR / "pkg_ref" / "Vitis_vinifera.12X.52.gtf.gz", {"1", "2", "5"}))
     indel_idx = load_indel_intervals(C4_DIR / "ase_nmask" / "wgs_indels_10regions.tsv.gz")
@@ -428,7 +428,7 @@ def main() -> None:
         cm, clo, chi = bootstrap_median_ci(vp["cis_comp_C"].to_numpy())
         p_w = float(stats.wilcoxon(vp["cis_comp_C"] - 1.0).pvalue)
 
-        # REM_IS_REF vs REM_IS_ALT symmetry!
+        # REM_IS_REF vs REM_IS_ALT symmetry
         sub_r = gm[(gm["TT_mean_all"] >= 10.0) & ((gm["ref_only_rem"].fillna(0) + gm["ref_only_lost"].fillna(0)) >= 20)].copy()
         sub_r["f"] = sub_r["ref_only_rem"] / (sub_r["ref_only_rem"] + sub_r["ref_only_lost"])
         sub_r["c"] = np.where(sub_r["f"] > 0.02, sub_r["pooled_ratio_TB_TT"] / sub_r["f"], np.nan)
@@ -482,7 +482,7 @@ def main() -> None:
             "r_disatt_all": float(r_dis_all), "r_disatt_excl_trans": float(r_dis_no),
         }
 
-    # 5. Deep biological & referee-proofing tests on PRIMARY CODE4 N-masked model!
+    # 5. Deep biological & referee-proofing tests on PRIMARY CODE4 N-masked model
     v4 = gm_c4[(gm_c4["TT_mean_all"] >= 10.0) & (gm_c4["tt_ase_dp"] >= 20)].dropna(subset=["pooled_ratio_TB_TT", "f_rem_TT"]).copy()
     v4p = v4[(v4["f_rem_TT"] > 0.02) & (v4["pooled_ratio_TB_TT"] > 0.02)].copy()
 
@@ -519,7 +519,7 @@ def main() -> None:
         cm, clo, chi = bootstrap_median_ci(subp["cis_comp_C"].to_numpy())
         print(f"      ASE_DP >= {cut:3d}: n={len(sub):2d} | rho={rh:.4f} (P={ph:.2e}), r={rs:.4f} | C_g={cm:.4f} [{clo:.4f},{chi:.4f}]")
 
-    # 4D. Selective compensation test: When MINOR allele is retained (f_rem < 0.40) vs Balanced (0.40-0.60) vs MAJOR retained (>0.60)!
+    # 4D. Selective compensation test: When MINOR allele is retained (f_rem < 0.40) vs Balanced (0.40-0.60) vs MAJOR retained (>0.60)
     print("  4D. Selective Cis-Compensation Test by Retained-Allele Dominance Bin (excl trans-target VIT_05s0136g00260):")
     v4_sel = v4p[v4p["gene_id"] != "VIT_05s0136g00260"].copy()
     v4_sel["f_bin"] = pd.cut(v4_sel["f_rem_TT"], bins=[0.0, 0.40, 0.60, 1.01], labels=["Minor_retained (<0.40)", "Balanced (0.40-0.60)", "Major_retained (>0.60)"])
@@ -539,7 +539,7 @@ def main() -> None:
     rho_ec, p_ec = stats.spearmanr(v4_sel["TT_mean_all"], v4_sel["cis_comp_C"])
     print(f"      Chr2 vs Chr5 Mann-Whitney P={u_ch:.3e} | corr(TT_expr, C_g) rho={rho_ec:.4f} (P={p_ec:.3e})")
 
-    # 4F. Within-Gene Tissue Shift Test: Does Delta_f_rem (Skin - Flesh) predict Delta_(TB/TT) (Skin - Flesh)?!
+    # 4F. Within-Gene Tissue Shift Test: Does Delta_f_rem (Skin - Flesh) predict Delta_(TB/TT) (Skin - Flesh)?
     ct4 = gm_c4.dropna(subset=["f_rem_TT_flesh", "f_rem_TT_skin", "ratio_flesh", "ratio_skin"]).copy()
     ct4_no = ct4[ct4["gene_id"] != "VIT_05s0136g00260"].copy()
     ct4_no["d_frem"] = ct4_no["f_rem_TT_skin"] - ct4_no["f_rem_TT_flesh"]
@@ -547,12 +547,12 @@ def main() -> None:
     rho_dt, p_dt = stats.spearmanr(ct4_no["d_frem"], ct4_no["d_ratio"])
     r_dt, pr_dt = stats.pearsonr(ct4_no["d_frem"], ct4_no["d_ratio"])
     print(f"  4F. Within-Gene Tissue Shift (Skin - Flesh, n={len(ct4_no)}): corr(Delta f_rem, Delta TB/TT) Spearman rho={rho_dt:.4f} (P={p_dt:.3e}), Pearson r={r_dt:.4f} (P={pr_dt:.3e})")
-    # Show top tissue-divergent ASE genes!
+    # Show top tissue-divergent ASE genes
     top_dt = ct4_no.reindex(ct4_no["d_frem"].abs().sort_values(ascending=False).index).head(6)
     print("      Top 6 tissue-divergent ASE genes:")
     print(top_dt[["gene_id", "hemi_segment", "f_rem_TT_flesh", "ratio_flesh", "f_rem_TT_skin", "ratio_skin", "d_frem", "d_ratio"]].round(3).to_string(index=False))
 
-    # 4G. Phased vs Unphased Hemizygous Genes Selection-Bias Audit!
+    # 4G. Phased vs Unphased Hemizygous Genes Selection-Bias Audit
     phased_ids = set(v4["gene_id"])
     ph = hemi_d[hemi_d["gene_id"].isin(phased_ids)]["ratio_c4"].dropna().to_numpy()
     unph = hemi_d[~hemi_d["gene_id"].isin(phased_ids)]["ratio_c4"].dropna().to_numpy()
@@ -565,18 +565,18 @@ def main() -> None:
     print(f"      Unphased med={um:.4f} [{ulo:.4f},{uhi:.4f}] SD={np.std(unph):.4f} IQR={np.percentile(unph,75)-np.percentile(unph,25):.4f}")
     print(f"      Mann-Whitney P={p_pu:.3e} | Levene variance P={p_var:.3e}")
 
-    # 4H. Pre-deletion TT allelic imbalance prevalence (FDR < 0.05 & |f_rem - 0.5| >= 0.10)
+    # 4H. Pre-deletion TT allelic imbalance prevalence (FDR < 0.upstream & |f_rem - 0.5| >= 0.10)
     from scipy.stats import false_discovery_control
     v4["tt_ase_fdr"] = false_discovery_control(v4["tt_ase_binom_p"].to_numpy())
     n_sig_ase = int(((v4["tt_ase_fdr"] < 0.05) & ((v4["f_rem_TT"] - 0.5).abs() >= 0.10)).sum())
     print(f"  4H. Pre-deletion TT cis-ASE prevalence: {n_sig_ase}/{len(v4)} ({100*n_sig_ase/len(v4):.1f}%) hemizygous genes have FDR<0.05 & |f_rem-0.5|>=0.10")
 
-    # 4I. Inspect ALL genes with apparent dosage compensation (TB/TT >= 0.60) OR C_g extremes (<0.75 or >1.20) in CODE4!
+    # 4I. Inspect ALL genes with apparent dosage compensation (TB/TT >= 0.60) OR C_g extremes (<0.75 or >1.20) in CODE4
     print("\n=== 5. ALL APPARENTLY COMPENSATED (TB/TT>=0.60) OR C_g EXTREME (<0.75 or >1.20) GENES (CODE4 N-MASKED) ===")
     interesting = v4[(v4["pooled_ratio_TB_TT"] >= 0.60) | (v4["cis_comp_C"] < 0.75) | (v4["cis_comp_C"] > 1.20)].sort_values("pooled_ratio_TB_TT", ascending=False)
     print(interesting[["gene_id", "hemi_segment", "n_snps", "n_ref_snps", "n_alt_snps", "tt_ase_dp", "TT_mean_all", "f_rem_TT", "pooled_ratio_TB_TT", "cis_comp_C", "min_snp_indel_dist"]].round(3).to_string(index=False))
 
-    # 6. Forensic Audit of chr9 WGS Copy Number (1,244 valid genes + 15 genes < 0.70!)
+    # 6. Forensic Audit of chr9 WGS Copy Number (1,244 valid genes + 15 genes < 0.70)
     print("\n=== 6. CHR9 WGS COPY-NUMBER FORENSIC AUDIT ===")
     chr9 = pd.read_csv(C4_DIR / "ase_nmask" / "wgs_tt_tb_chr9_depth.tsv", sep="\t")
     chr9_v = chr9[chr9["TT_wgs_depth"] >= 5.0].copy()

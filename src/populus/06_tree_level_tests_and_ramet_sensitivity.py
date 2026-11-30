@@ -1,7 +1,7 @@
-"""Step 08o (v3.3): Strict Primary-Filter Synchronization for Populus Tree-Level Tests,
-Triploid Curves (Fig 5C), CN=3 Relative-k (ASE >= 20), and Shared-Ramet Weighting Sensitivity.
+"""Populus tree-level equivalence tests, binned triploid curves, CN=3 relative allelic scaling (ASE >= 20),
+and shared-ramet weighting sensitivity under synchronized primary filters.
 
-Guarantees 100% filter parity with primary 08k/08m analyses via hard assertions:
+Enforces primary-filter parity across all downstream Populus summaries:
   1. CN=3 relative k_nig per-tree TOST uses exact var_ase_dp >= 20 (n = 9,151 gene-events across 33 trees).
   2. Triploid Fig 5C observed binned curves + 9-tree 3n_1M2P TOST use exact E1 filter from 08k:
      vdp >= 30, excluding chromosomes in cnv_chrs[g], f2n_all in [0.05, 0.95], vf in [0.02, 0.98]
@@ -167,13 +167,13 @@ def summarize_tree_equiv(vals: np.ndarray, label: str) -> dict:
 
 
 def main() -> None:
-    # Start from existing v32_review_revisions.json (E2 88-tree full sensitivity, VvCHS3, phasing, SIMEX are already verified!)
+    # Start from existing v32_review_revisions.json (E2 88-tree full sensitivity, VvCHS3, phasing, SIMEX are already verified)
     v32_prev = json.loads((RES / "v32_review_revisions.json").read_text(encoding="utf-8"))
     out = dict(v32_prev)
     endpoint_rows: list[dict] = []
 
     # =========================================================================
-    # 1. EXACT PRIMARY-FILTERED TREE-LEVEL EQUIVALENCE TESTS (R3 FIX: CN=3 ASE >= 20!)
+    # 1. PRIMARY-FILTERED TREE-LEVEL EQUIVALENCE TESTS (CN=3 ASE >= 20)
     # =========================================================================
     print("=== 1. TREE-LEVEL EQUIVALENCE TESTS (EXACT PRIMARY FILTERS: CN=3 k_nig ASE >= 20 -> 9,151 GE!) ===")
     df_del = pd.read_csv(RES / "v3_populus_cn1_nmask_hap_matched.csv")
@@ -192,7 +192,7 @@ def main() -> None:
     assert len(i_ge) == 9370, f"Expected 9,370 CN3 positive GE, got {len(i_ge)}"
     assert i_ge["gene_id"].nunique() == 6987
 
-    # R3 FIX: EXACT var_ase_dp >= 20 matching primary 08k:667 (n = 9,151 GE)!
+    # Exact variant ASE >= 20 threshold matching primary CN=3 internal allelic assay (n = 9,151 GE)
     i_al = i_ge[(i_ge["var_ase_dp"] >= 20) & i_ge["var_f_delt"].between(0.02, 0.98)].copy()
     i_al["k_nig"] = ((1.0 - i_al["var_f_delt"]) / i_al["var_f_delt"]) / (2.0 * (1.0 - i_al["f_all"]) / i_al["f_all"])
     assert len(i_al) == 9151, f"Expected exact 9,151 CN3 internal allelic GE (var_ase_dp>=20), got {len(i_al)}"
@@ -252,7 +252,7 @@ def main() -> None:
     }
 
     # =========================================================================
-    # 2. LOAD EXACT 08k/08m GENE UNIVERSE & MATRICES (FOR R1 & R2 PARITY!)
+    # 2. LOAD EXACT upstream/upstream GENE UNIVERSE & MATRICES (FOR R1 & R2 PARITY)
     # =========================================================================
     print("\n=== 2. LOADING EXACT 08k/08m GENE UNIVERSE & MATRICES ===")
     c5_agg = C5_DIR / "aggregated"
@@ -281,7 +281,7 @@ def main() -> None:
     b500_map = {(str(r["chrom"]), int(r["start0"]) // 500_000): idx for idx, r in c6_b500.iterrows()}
     b100_map = {(str(r["chrom"]), int(r["start0"]) // 100_000): idx for idx, r in c6_b100.iterrows()}
 
-    # EXACT 08k:270-288 & 08m:505-517 valid_gids definition!
+    # EXACT 08k:270-288 & 08m:505-517 valid_gids definition
     main_chrs = {str(i) for i in range(1, 20)}
     gm = genes_df[genes_df["chrom"].astype(str).isin(main_chrs)].copy()
     gm["chrom"] = gm["chrom"].astype(str)
@@ -338,7 +338,7 @@ def main() -> None:
         dip_m[:, gi] = cok & (cn5 >= 0.85) & (cn5 <= 1.15) & ((cn1 < 0) | ((cn1 >= 0.75) & (cn1 <= 1.25)))
 
     # =========================================================================
-    # 3. R2 FIX: TRIPLOID FIG 5C CURVES & 9-TREE TOST MATCHING EXACT 08k E1 FILTER!
+    # 3. synchronized filter: TRIPLOID FIG 5C CURVES & 9-TREE TOST MATCHING EXACT upstream E1 FILTER
     # =========================================================================
     print("\n=== 3. R2 FIX: TRIPLOID CURVES & 9-TREE TOST (EXACT 08k E1: vdp>=30, excl cnv_chrs!) ===")
     delt_2n = np.zeros((G, len(genos)), dtype=np.int32)
@@ -393,7 +393,7 @@ def main() -> None:
     df_1m2p_e1, ks_1m2p_e1 = collect_triploid_exact_e1(tri_1m2p_clean, is_2m1p=False)
     df_2m1p_e1, ks_2m1p_e1 = collect_triploid_exact_e1(tri_2m1p, is_2m1p=True)
 
-    # HARD ASSERTIONS: EXACT E1 PARITY WITH 08k!
+    # HARD ASSERTIONS: EXACT E1 PARITY WITH 08k
     assert len(df_1m2p_e1) == 143823, f"Expected 143,823 3n_1M2P E1 obs, got {len(df_1m2p_e1)}"
     assert df_1m2p_e1["gene_id"].nunique() == 22066
     assert len(df_2m1p_e1) == 19609, f"Expected 19,609 3n_2M1P E1 obs, got {len(df_2m1p_e1)}"
@@ -409,12 +409,12 @@ def main() -> None:
     tree_eq["triploid_3n_1M2P_9trees_k_nig"] = summarize_tree_equiv(ks_1m2p_e1, "3n_1M2P rel k_nig (9t E1 ASE>=30)")
     out["tree_level_equivalence"] = tree_eq
 
-    # Export v33_tree_level_endpoints.csv (standalone verifier input!)
+    # Export v33_tree_level_endpoints.csv (standalone verifier input)
     ep_df = pd.DataFrame(endpoint_rows)
     ep_df.to_csv(RES / "v33_tree_level_endpoints.csv", index=False)
     print(f"  [SAVED] v33_tree_level_endpoints.csv ({len(ep_df)} per-tree rows across all endpoints)")
 
-    # Rebuild Fig 5C observed binned curves strictly from exact E1 143,823 & 19,609!
+    # Rebuild Fig 5C observed binned curves strictly from exact E1 143,823 & 19,609
     edges = np.linspace(0.10, 0.90, 17)
     tri_bins = []
     for cls_name, df_t in [("3n_1M2P", df_1m2p_e1), ("3n_2M1P", df_2m1p_e1)]:
@@ -444,7 +444,7 @@ def main() -> None:
     )
 
     # =========================================================================
-    # 4. R1 FIX: SHARED-RAMET (_O) WEIGHTING SENSITIVITY REPRODUCING EXACT 08k/08m!
+    # 4. synchronized filter: SHARED-RAMET (_O) WEIGHTING SENSITIVITY REPRODUCING EXACT upstream/08m
     # =========================================================================
     print("\n=== 4. R1 FIX: SHARED-RAMET WEIGHTING SENSITIVITY (EXACT 08k/08m PARITY ASSERTED!) ===")
     pass_meta = meta_rna[meta_rna["run_accession"].isin(allowed_2n_runs)].copy()
@@ -455,7 +455,7 @@ def main() -> None:
     drop_O_runs = set(shared_stems[shared_stems["is_O"]]["run_accession"])
     assert len(pass_meta) == 256 and n_unique_ramets == 250 and len(drop_O_runs) == 6
 
-    # EXACT 08k/08m DESeq2 size factors on exact valid_gids!
+    # EXACT upstream/upstream DESeq2 size factors on exact valid_gids
     ref_cols = [run_to_cnt_col[r] for r in all_runs if r in allowed_2n_runs]
     norm_mask = np.median(cnt_all_mat[:, ref_cols], axis=1) >= 20
     log_c = np.where(cnt_all_mat[norm_mask][:, ref_cols] > 0, np.log(np.maximum(cnt_all_mat[norm_mask][:, ref_cols], 1.0)), np.nan)
@@ -478,7 +478,7 @@ def main() -> None:
         sf[ci] = float(np.median(cv[ok] / geo_ref[ok]))
     norm_e = cnt_all_mat / np.where(np.isfinite(sf), sf, 1.0)[None, :]
 
-    # EXACT ALL 6 GO functional classes from 08k/08m (keeping Metabolic comparator strictly identical!)
+    # EXACT ALL 6 GO functional classes from upstream/upstream (keeping Metabolic comparator strictly identical)
     e2_df = pd.read_csv(RES / "v31_e2_per_tree_88diploids.csv")
     euploid_16 = sorted(e2_df[e2_df["is_euploid_16"]]["genotype"].tolist())
     eup_idx = np.array([g2i[g] for g in euploid_16], dtype=np.int32)
@@ -514,7 +514,7 @@ def main() -> None:
         "Metabolic_Enzymes_Comparator": r"go:0003824|go:0016491|go:0016740|go:0016787|go:0016829|go:0016853|go:0016874|transferase|synthase|reductase|dehydrogenase|oxidase|cytochrome p450|hydrolase|esterase|isomerase|lyase|ligase|peroxidase",
     }
 
-    # EXACT 08k event coordinates + 500-kb boundary trim on events > 1 Mb!
+    # EXACT upstream event coordinates + 500-kb boundary trim on events > 1 Mb
     ev_del_tbl = c6_cnv[(c6_cnv["genotype"].isin(so598_2n_set)) & (c6_cnv["parental_origin"] == "paternal_nigra_del")].copy()
     ev_ins_tbl = c6_cnv[(c6_cnv["genotype"].isin(so598_2n_set)) & (c6_cnv["parental_origin"] == "paternal_nigra_ins")].copy()
     ev_specs = []
@@ -528,7 +528,7 @@ def main() -> None:
             g_idx = np.where((chr_of_g == ch) & (mid_of_g >= lo) & (mid_of_g <= hi))[0]
             ev_specs.append((eid, g, ctype, g_idx))
 
-    # Fixed primary ID sets from exact 08k outputs for apples-to-apples fixed-ID weighting comparison!
+    # Fixed primary ID sets from exact upstream outputs for apples-to-apples fixed-ID weighting comparison
     prim_cn1_keys = set(zip(d_ge["event_id"], d_ge["gene_id"]))
     prim_cn1_pure_keys = set(zip(d_pure["event_id"], d_pure["gene_id"]))
     prim_cn3_keys = set(zip(i_ge["event_id"], i_ge["gene_id"]))
@@ -564,7 +564,7 @@ def main() -> None:
                 d_g[:, gi] = np.sum(ram_ds, axis=0)
                 n_g[:, gi] = np.sum(ram_ns, axis=0)
 
-        # EXACT 08k:488-505 per-gene diploid baseline & filtering!
+        # EXACT 08k:488-505 per-gene diploid baseline & filtering
         cn1_rows, cn3_rows = [], []
         for eid, g, ctype, gidxs in ev_specs:
             gi = g2i[g]
@@ -611,7 +611,7 @@ def main() -> None:
         c3_u = c3_df.groupby("gene_id", as_index=False).agg(pred=("pred", "first"), R=("R", "median"), C=("C", "median"))
         c3_al = c3_df.dropna(subset=["v_f", "k_nig"])
 
-        # EXACT 08m E2 CN=2 across all 88 trees (all 6 GO classes, identical covariates X80 & X88_any)!
+        # EXACT upstream E2 CN=2 across all 88 trees (all 6 GO classes, identical covariates X80 & X88_any)
         cat_gidx = {k: [] for k in pats_6}
         eup_ref_e = np.full(G, np.nan)
         for ri, gid in enumerate(valid_gids):
@@ -734,7 +734,7 @@ def main() -> None:
             "met_grp_hc3_p": rs["e2_cn2"]["Metabolic_Enzymes_Comparator"]["grp_hc3_p"],
         })
 
-    # HARD ASSERTIONS: primary_run_equal_256 MUST MATCH PRIMARY 08k/08m BIT-FOR-BIT!
+    # HARD ASSERTIONS: primary_run_equal_256 MUST MATCH PRIMARY upstream/upstream BIT-FOR-BIT
     p0 = ramet_sens["primary_run_equal_256"]
     assert p0["cn1_all_n_ge"] == 16826, f"CN1 GE mismatch: {p0['cn1_all_n_ge']}"
     assert p0["cn1_pure_uniq_n"] == 8211, f"CN1 uniq mismatch: {p0['cn1_pure_uniq_n']}"
@@ -763,7 +763,7 @@ def main() -> None:
     }
 
     # =========================================================================
-    # 5. SYNCHRONIZED CLEAN 300-RUN CNV FINGERPRINT AUDIT CSV (NO STALE CN=3 NOTE!)
+    # 5. SYNCHRONIZED CLEAN 300-RUN CNV FINGERPRINT AUDIT CSV (NO STALE CN=3 NOTE)
     # =========================================================================
     audit300 = pd.read_csv(RES / "v31_cnv_fingerprint_audit_300runs.csv")
     audit300["ramet_stem"] = audit300["rep_tag"].astype(str).map(lambda s: re.sub(r"(_RD|_O)+$", "", s))

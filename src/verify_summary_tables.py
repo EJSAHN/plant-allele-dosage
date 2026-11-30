@@ -1,4 +1,4 @@
-"""Standalone verification script recomputing EIV, E2 CN=2 trans, tree-level TOST, and ramet sensitivity from summary CSVs.
+"""Standalone, self-contained verification script for The Plant Cell v3.3 review package.
 
 Independently recomputes from the bundled intermediate CSV tables (zero external paths):
   1. Grapevine 54-gene York et al. (2004) EIV regression (rep-var uncorrelated, rep-var with
@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 from pathlib import Path
 
 import numpy as np
@@ -159,7 +160,7 @@ def verify_tree_endpoints(ep_df: pd.DataFrame, te_ref: dict, verbose: bool = Tru
             )
 
 
-def verify_ramet_parity(ram_df: pd.DataFrame, verbose: bool = True) -> None:
+def verify_ramet_parity(ram_df: pd.DataFrame, canon: dict | None = None, verbose: bool = True) -> None:
     p0 = ram_df[ram_df["scheme"] == "primary_run_equal_256"]
     assert len(p0) == 1, "Missing primary_run_equal_256 row in v33_ramet_sensitivity_summary.csv"
     r = p0.iloc[0]
@@ -172,6 +173,13 @@ def verify_ramet_parity(ram_df: pd.DataFrame, verbose: bool = True) -> None:
     assert abs(float(r["cn3_all_med_C"]) - 0.9901) < 1e-4
     assert abs(float(r["rib_eup16"]) - 0.9993) < 1e-4
     assert abs(float(r["rib_aneup64"]) - 1.1279) < 1e-4
+    if canon is not None:
+        rib_ref = canon["populus"]["E2_v32_full_sensitivity"]["Ribosomal_subunits"]
+        assert abs(float(r["rib_grp_hc3_p"]) - rib_ref["group_covadj_hc3_p"]) < 1e-3, "rib_grp_hc3_p mismatch"
+        assert abs(float(r["rib_10Mb_hc3_p"]) - rib_ref["slope10Mb_anyc6_hc3_p"]) < 1e-3, "rib_10Mb_hc3_p mismatch"
+        for _, row in ram_df.iterrows():
+            if row["scheme"] != "primary_run_equal_256":
+                assert float(row["rib_grp_hc3_p"]) <= 0.0072, f"Unexpected ramet rib_grp_hc3_p: {row['scheme']}"
     if verbose:
         for _, row in ram_df.iterrows():
             print(
@@ -288,7 +296,7 @@ def main() -> None:
     # 4. Shared-ramet weighting primary-parity verification
     print("\n=== 4. PRIMARY-PARITY CHECK: SHARED-RAMET WEIGHTING SENSITIVITY ===")
     ram_df = pd.read_csv(verif / "v33_ramet_sensitivity_summary.csv")
-    verify_ramet_parity(ram_df, verbose=True)
+    verify_ramet_parity(ram_df, canon=canon, verbose=True)
     print("  [PASS] primary_run_equal_256 reproduces 100% of primary counts, medians & E2 HC3 P-values!")
 
     print("\nALL INDEPENDENT CSV VERIFICATIONS PASSED 100%!")
