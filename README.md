@@ -1,6 +1,7 @@
 # Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in *Vitis* and *Populus*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24689578.svg)](https://doi.org/10.5281/zenodo.24689578)
 
 Analysis code, upstream SCINet Ceres Slurm pipelines, frozen reference functional annotation tables, summary verification tables, and automated unit tests accompanying the Research Article:
 
@@ -59,8 +60,8 @@ python tests/test_phasing_and_cnv_suite.py
 ## Full Cohort Re-execution (From Raw Sequencing Accessions)
 
 All raw sequencing data are publicly archived:
-- ***Vitis vinifera*** (72 RNA-seq + 2 WGS; Carbonell-Bejerano et al., 2017; Royo et al., 2016): ENA **PRJEB59180**, **PRJEB59181**, **PRJNA316879**
-- ***Populus deltoides* × *P. nigra* F₁** (3 parental WGS + 100 F₁ WGS + 300 F₁ RNA-seq; Bastiaanse et al., 2021): NCBI **PRJNA646720**, **PRJNA603198**, **PRJNA641122**
+- ***Vitis vinifera*** (72 RNA-seq + 2 WGS; Rodríguez-Lorenzo et al., 2023; Carbonell-Bejerano et al., 2017): ENA **PRJEB60837**, NCBI SRA **PRJNA301084**
+- ***Populus deltoides* × *P. nigra* F₁** (3 parental WGS + 100 F₁ WGS + 300 F₁ RNA-seq; Henry et al., 2015; Bastiaanse et al., 2019, 2021): NCBI SRA **PRJNA241273**, **PRJNA646735**
 
 ### Step A. Run Upstream Slurm Pipelines (`pipelines/scinet_ceres/`)
 
@@ -141,7 +142,7 @@ export PLANT_ALLELE_DOSAGE_DIR=/path/to/plant-allele-dosage
 
 ## Citation
 
-If you use this code or analysis framework, please cite our manuscript (see [CITATION.cff](CITATION.cff)).
+If you use this code or analysis framework, please cite our manuscript and the archival Zenodo release ([DOI: 10.5281/zenodo.24689578](https://doi.org/10.5281/zenodo.24689578); see [CITATION.cff](CITATION.cff)).
 
 ## License
 

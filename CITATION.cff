@@ -3,6 +3,8 @@ message: "If you use this software or verification tables, please cite the accom
 type: software
 title: "Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus (Analysis Code and Verification Suite)"
 version: "1.0.0"
+date-released: "2026-11-30"
+doi: "10.5281/zenodo.24689578"
 license: MIT
 repository-code: "https://github.com/EJSAHN/plant-allele-dosage"
 url: "https://github.com/EJSAHN/plant-allele-dosage"
