@@ -1,0 +1,32 @@
+cff-version: 1.2.0
+message: "If you use this software or verification tables, please cite the accompanying study."
+type: software
+title: "Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus (Analysis Code and Verification Suite)"
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/EJSAHN/plant-allele-dosage"
+url: "https://github.com/EJSAHN/plant-allele-dosage"
+authors:
+  - family-names: "Ahn"
+    given-names: "Ezekiel"
+    email: "ezekiel.ahn@usda.gov"
+    affiliation: "Sustainable Perennial Crops Laboratory, Agricultural Research Service, United States Department of Agriculture, Beltsville, MD 20705, USA"
+  - family-names: "Baek"
+    given-names: "Insuck"
+    affiliation: "Environmental Microbial and Food Safety Laboratory, Agricultural Research Service, United States Department of Agriculture, Beltsville, MD 20705, USA"
+  - family-names: "Kim"
+    given-names: "Moon S."
+    affiliation: "Environmental Microbial and Food Safety Laboratory, Agricultural Research Service, United States Department of Agriculture, Beltsville, MD 20705, USA"
+  - family-names: "Meinhardt"
+    given-names: "Lyndel W."
+    affiliation: "Sustainable Perennial Crops Laboratory, Agricultural Research Service, United States Department of Agriculture, Beltsville, MD 20705, USA"
+keywords:
+  - "Vitis vinifera"
+  - "Populus"
+  - "allele-specific expression"
+  - "dosage compensation"
+  - "aneuploidy"
+  - "polyploidy"
+  - "haplotype phasing"
+  - "gene balance"
+  - "plant genomics"

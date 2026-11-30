@@ -1,0 +1,38 @@
+{
+  "title": "Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus (Analysis Code and Verification Suite)",
+  "upload_type": "software",
+  "description": "Analysis code, SNP N-masked WGS CNV and full-sibling 4-haplotype EM-HMM phasing modules, standalone unit and triploid-simulation tests, publication figure scripts, and machine-readable summary verification tables accompanying Ahn et al., 'Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus'.",
+  "creators": [
+    {
+      "name": "Ahn, Ezekiel",
+      "affiliation": "Sustainable Perennial Crops Laboratory, USDA-ARS, Beltsville, MD 20705, USA"
+    },
+    {
+      "name": "Baek, Insuck",
+      "affiliation": "Environmental Microbial and Food Safety Laboratory, USDA-ARS, Beltsville, MD 20705, USA"
+    },
+    {
+      "name": "Kim, Moon S.",
+      "affiliation": "Environmental Microbial and Food Safety Laboratory, USDA-ARS, Beltsville, MD 20705, USA"
+    },
+    {
+      "name": "Meinhardt, Lyndel W.",
+      "affiliation": "Sustainable Perennial Crops Laboratory, USDA-ARS, Beltsville, MD 20705, USA"
+    }
+  ],
+  "license": "MIT",
+  "access_right": "open",
+  "language": "eng",
+  "keywords": [
+    "Vitis vinifera",
+    "Populus",
+    "allele-specific expression",
+    "dosage compensation",
+    "aneuploidy",
+    "polyploidy",
+    "haplotype phasing",
+    "gene balance",
+    "plant genomics"
+  ],
+  "notes": "Supported by U.S. Department of Agriculture, Agricultural Research Service, In-House Projects Nos. 8042-21220-258-000-D and 8042-21000-303-000-D."
+}

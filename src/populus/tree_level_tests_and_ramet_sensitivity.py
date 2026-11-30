@@ -35,7 +35,7 @@ from scipy import stats
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-PROJ = Path(os.environ.get("PLANT_ALLELE_DOSAGE_DIR", str(Path(__file__).resolve().parent.parent)))
+PROJ = Path(os.environ.get("PLANT_ALLELE_DOSAGE_DIR", str(Path(__file__).resolve().parents[2])))
 RES = PROJ / "results"
 C5_DIR = PROJ / "data" / "ceres_code5_populus_v1.0.0"
 C6_DIR = PROJ / "data" / "ceres_code6_populus_phasing_v1.1.0"

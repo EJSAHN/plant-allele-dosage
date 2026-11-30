@@ -58,13 +58,14 @@ def main() -> None:
     # === 0. VERIFY EXACT CODE3 WGS ALIGNER & CONTROL COORDS FROM ARCHIVED CODE3 ZIP ===
     c3_zip = PROJ / "ceres_packages" / "CODE3_CERES_Grape72_WGS_v1.0.2.zip"
     wgs_aligner_lines = []
-    with zipfile.ZipFile(c3_zip, "r") as zf:
-        for nm in zf.namelist():
-            if nm.endswith((".sh", ".py")) and ("wgs" in nm.lower() or "ase" in nm.lower() or "depth" in nm.lower()):
-                txt = zf.read(nm).decode("utf-8", errors="ignore")
-                for ln in txt.splitlines():
-                    if any(k in ln.lower() for k in ("minimap2", "bwa", "1000000", "3500000", "ctrl_")):
-                        wgs_aligner_lines.append(f"{Path(nm).name}: {ln.strip()}")
+    if c3_zip.exists():
+        with zipfile.ZipFile(c3_zip, "r") as zf:
+            for nm in zf.namelist():
+                if nm.endswith((".sh", ".py")) and ("wgs" in nm.lower() or "ase" in nm.lower() or "depth" in nm.lower()):
+                    txt = zf.read(nm).decode("utf-8", errors="ignore")
+                    for ln in txt.splitlines():
+                        if any(k in ln.lower() for k in ("minimap2", "bwa", "1000000", "3500000", "ctrl_")):
+                            wgs_aligner_lines.append(f"{Path(nm).name}: {ln.strip()}")
     print("=== 0. CODE3 v1.0.2 ARCHIVED WGS ALIGNER & CONTROL COORDS CHECK ===")
     for l in wgs_aligner_lines[:15]:
         print(" ", l)
