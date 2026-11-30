@@ -6,7 +6,7 @@
 Analysis code, upstream SCINet Ceres Slurm pipelines, frozen reference functional annotation tables, summary verification tables, and automated unit tests accompanying the Research Article:
 
 > **Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in *Vitis* and *Populus***  
-> Ezekiel Ahn, Insuck Baek, Moon S. Kim, and Lyndel W. Meinhardt  
+> Ezekiel Ahn, Insuck Baek, Sunchung Park, Moon S. Kim, and Lyndel W. Meinhardt  
 > *Agricultural Research Service, United States Department of Agriculture (USDA-ARS), Beltsville, MD 20705, USA*
 
 ---
