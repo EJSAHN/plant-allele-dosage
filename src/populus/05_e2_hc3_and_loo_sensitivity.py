@@ -40,7 +40,7 @@ PROJ = Path(os.environ.get("PLANT_ALLELE_DOSAGE_DIR", str(Path(__file__).resolve
 RES = PROJ / "results"
 C5_DIR = PROJ / "data" / "ceres_code5_populus_v1.0.0"
 C6_DIR = PROJ / "data" / "ceres_code6_populus_phasing_v1.1.0"
-ANN_P = PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz"
+ANN_P = (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz" if (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz")
 
 LOW_QC_RUNS = {"SRR12240219"}
 SWAP_2N_RUNS = {

@@ -1,4 +1,4 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 # Optional fallback ONLY if any tool or Python >= 3.8 is missing from Ceres modules.
 # Per SCINet guidelines, run via compute allocation (salloc -A ${SLURM_ACCOUNT:-your_slurm_account} -p ceres -t 00:30:00 -c 4 --mem=8G).
 # Installs isolated micromamba env under ${PROJECT_ROOT}/env/rnaseq_env (zero $HOME usage).

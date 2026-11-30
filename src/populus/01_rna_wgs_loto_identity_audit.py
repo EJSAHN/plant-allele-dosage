@@ -78,22 +78,22 @@ REQUIRED_C6_FILES = (
 
 def prepare_code6_dir(c6_dir: Path, archive_zip: Path | None = None, verify_archive_sha: bool = False) -> Path:
     """Validate an already-prepared CODE6 aggregated directory, extracting an optional archive only when needed."""
+    if verify_archive_sha:
+        if archive_zip is None or not archive_zip.exists():
+            raise FileNotFoundError(
+                f"--verify-archive was requested, but CODE6 archive was not found: {archive_zip}"
+            )
+        got = sha256_file(archive_zip)
+        if got != EXPECTED_SHA:
+            raise ValueError(f"Archive SHA-256 mismatch for {archive_zip.name}: {got} != {EXPECTED_SHA}")
     c6_agg = c6_dir / "aggregated"
     missing = [fn for fn in REQUIRED_C6_FILES if not (c6_agg / fn).exists()]
     if missing and archive_zip is not None and archive_zip.exists():
-        if verify_archive_sha:
-            got = sha256_file(archive_zip)
-            if got != EXPECTED_SHA:
-                raise ValueError(f"Archive SHA-256 mismatch for {archive_zip.name}: {got} != {EXPECTED_SHA}")
         c6_dir.mkdir(parents=True, exist_ok=True)
         with zipfile.ZipFile(archive_zip) as zf:
             zf.extractall(c6_dir)
         print(f"[ARCHIVE EXTRACTED] {archive_zip.name} -> {c6_dir}")
         missing = [fn for fn in REQUIRED_C6_FILES if not (c6_agg / fn).exists()]
-    elif verify_archive_sha and archive_zip is not None and archive_zip.exists():
-        got = sha256_file(archive_zip)
-        if got != EXPECTED_SHA:
-            raise ValueError(f"Archive SHA-256 mismatch for {archive_zip.name}: {got} != {EXPECTED_SHA}")
     if missing:
         raise FileNotFoundError(
             f"Missing required CODE6 aggregated inputs under {c6_agg}: {missing}. "

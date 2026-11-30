@@ -23,7 +23,7 @@ RES.mkdir(parents=True, exist_ok=True)
 
 
 def load_manifest() -> pd.DataFrame:
-    df = pd.read_csv(DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz", sep="\t")
+    df = pd.read_csv((DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz" if (DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "pipelines" / "scinet_ceres" / "stage1_vitis_standard" / "meta" / "vitis_12x_dna_gene_manifest.tsv.gz"), sep="\t")
     return df
 
 

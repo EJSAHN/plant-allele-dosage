@@ -1,9 +1,13 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
+
+SLURM_ACCOUNT="${SLURM_ACCOUNT:-${SBATCH_ACCOUNT:-}}"
+: "${SLURM_ACCOUNT:?Set SLURM_ACCOUNT (or SBATCH_ACCOUNT) before submitting Slurm jobs}"
 
 PROJECT_ROOT="${PROJECT_ROOT:-$PWD/work}"
 PKG_NAME="CODE6_CERES_Populus_Haplotype_Phasing_v1.0.0"
-CODE_DIR="${PROJECT_ROOT}/code/${PKG_NAME}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CODE_DIR="${CODE_DIR:-${SCRIPT_DIR}}"
 RUN_ROOT="${PROJECT_ROOT}/runs/CODE6_CERES_Populus_Phasing_v1.0.0"
 CODE5_RUN_ROOT="${CODE5_RUN_ROOT:-${PROJECT_ROOT}/runs/CODE5_CERES_Populus_v1.0.0}"
 SLURM_LOG_DIR="${RUN_ROOT}/logs/slurm"
@@ -49,13 +53,13 @@ echo "  Stage 1: 100 F1 WGS N-masked HISAT2 alignment & quantification (1-100%32
 echo "  Stage 2: 2-pass diploid WGS audit + zero-leakage LOTO-EM phasing + 50/50 split-half CV (~2-4 min)"
 echo "  Stage 3: Strict validation & compact review ZIP collection (~1 min)"
 
-JOB0=$(sbatch --parsable \
+JOB0=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --export=ALL \
   --output="${SLURM_LOG_DIR}/00_tc_%j.out" \
   --error="${SLURM_LOG_DIR}/00_tc_%j.err" \
   "${CODE_DIR}/scripts/00_call_testcross_snps.sh")
 
-JOB1=$(sbatch --parsable \
+JOB1=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --array=1-100%32 \
   --dependency="afterok:${JOB0}" \
   --kill-on-invalid-dep=yes \
@@ -64,7 +68,7 @@ JOB1=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/01_wgs100_%A_%a.err" \
   "${CODE_DIR}/scripts/01_f1_wgs100_nmask_array.sh")
 
-JOB2=$(sbatch --parsable \
+JOB2=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --dependency="afterok:${JOB1}" \
   --kill-on-invalid-dep=yes \
   --export=ALL,PIPELINE_MODE=full \
@@ -72,7 +76,7 @@ JOB2=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/02_phase_%j.err" \
   "${CODE_DIR}/scripts/02_phase_and_aggregate_code6.sh")
 
-JOB3=$(sbatch --parsable \
+JOB3=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --dependency="afterany:${JOB0}:${JOB1}:${JOB2}" \
   --export=ALL,PIPELINE_MODE=full \
   --output="${SLURM_LOG_DIR}/03_col_full_%j.out" \

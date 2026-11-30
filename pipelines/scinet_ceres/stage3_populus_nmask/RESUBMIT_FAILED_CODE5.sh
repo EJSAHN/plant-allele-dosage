@@ -1,9 +1,13 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
+
+SLURM_ACCOUNT="${SLURM_ACCOUNT:-${SBATCH_ACCOUNT:-}}"
+: "${SLURM_ACCOUNT:?Set SLURM_ACCOUNT (or SBATCH_ACCOUNT) before submitting Slurm jobs}"
 
 PROJECT_ROOT="${PROJECT_ROOT:-$PWD/work}"
 PKG_NAME="CODE5_CERES_Populus_Validation_v1.0.0"
-CODE_DIR="${PROJECT_ROOT}/code/${PKG_NAME}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CODE_DIR="${CODE_DIR:-${SCRIPT_DIR}}"
 RUN_ROOT="${PROJECT_ROOT}/runs/CODE5_CERES_Populus_v1.0.0"
 SLURM_LOG_DIR="${RUN_ROOT}/logs/slurm"
 
@@ -21,7 +25,7 @@ JOB1="NONE"
 JOB2="NONE"
 
 if [ -n "${MISS_WGS}" ]; then
-  JOB1=$(sbatch --parsable \
+  JOB1=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
     --array="${MISS_WGS}%10" \
     --export=ALL \
     --output="${SLURM_LOG_DIR}/01_wgs_retry_%A_%a.out" \
@@ -31,7 +35,7 @@ if [ -n "${MISS_WGS}" ]; then
 fi
 
 if [ -n "${MISS_RNA}" ]; then
-  JOB2=$(sbatch --parsable \
+  JOB2=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
     --array="${MISS_RNA}%32" \
     --export=ALL \
     --output="${SLURM_LOG_DIR}/02_rna_retry_%A_%a.out" \
@@ -42,26 +46,26 @@ fi
 
 if [ "${#DEPS[@]}" -gt 0 ]; then
   DEP_STR=$(IFS=:; echo "${DEPS[*]}")
-  JOB3=$(sbatch --parsable \
+  JOB3=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
     --dependency="afterok:${DEP_STR}" \
     --kill-on-invalid-dep=yes \
     --export=ALL,PIPELINE_MODE=full \
     --output="${SLURM_LOG_DIR}/03_agg_retry_%j.out" \
     --error="${SLURM_LOG_DIR}/03_agg_retry_%j.err" \
     "${CODE_DIR}/scripts/03_aggregate_poplar_results.sh")
-  JOB4=$(sbatch --parsable \
+  JOB4=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
     --dependency="afterany:${DEP_STR}:${JOB3}" \
     --export=ALL,PIPELINE_MODE=full \
     --output="${SLURM_LOG_DIR}/04_col_retry_%j.out" \
     --error="${SLURM_LOG_DIR}/04_col_retry_%j.err" \
     "${CODE_DIR}/scripts/04_collect_code5_zip.sh")
 else
-  JOB3=$(sbatch --parsable \
+  JOB3=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
     --export=ALL,PIPELINE_MODE=full \
     --output="${SLURM_LOG_DIR}/03_agg_retry_%j.out" \
     --error="${SLURM_LOG_DIR}/03_agg_retry_%j.err" \
     "${CODE_DIR}/scripts/03_aggregate_poplar_results.sh")
-  JOB4=$(sbatch --parsable \
+  JOB4=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
     --dependency="afterany:${JOB3}" \
     --export=ALL,PIPELINE_MODE=full \
     --output="${SLURM_LOG_DIR}/04_col_retry_%j.out" \

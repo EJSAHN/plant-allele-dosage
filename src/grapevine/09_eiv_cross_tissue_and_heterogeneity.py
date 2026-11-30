@@ -55,10 +55,18 @@ def main() -> None:
 
     out: dict = {}
 
-    # === 0. VERIFY EXACT CODE3 WGS ALIGNER & CONTROL COORDS FROM ARCHIVED CODE3 ZIP ===
+    # === 0. VERIFY STAGE-1 WGS ALIGNER & CONTROL COORDS ===
+    repo_root = Path(__file__).resolve().parents[2]
+    s1_scripts = repo_root / "pipelines" / "scinet_ceres" / "stage1_vitis_standard" / "scripts"
     c3_zip = PROJ / "ceres_packages" / "CODE3_CERES_Grape72_WGS_v1.0.2.zip"
     wgs_aligner_lines = []
-    if c3_zip.exists():
+    if s1_scripts.exists():
+        for fp in sorted(s1_scripts.iterdir()):
+            if fp.suffix in (".sh", ".py") and any(k in fp.name.lower() for k in ("wgs", "ase", "depth")):
+                for ln in fp.read_text(encoding="utf-8", errors="ignore").splitlines():
+                    if any(k in ln.lower() for k in ("minimap2", "bwa", "1000000", "3500000", "ctrl_")):
+                        wgs_aligner_lines.append(f"{fp.name}: {ln.strip()}")
+    elif c3_zip.exists():
         with zipfile.ZipFile(c3_zip, "r") as zf:
             for nm in zf.namelist():
                 if nm.endswith((".sh", ".py")) and ("wgs" in nm.lower() or "ase" in nm.lower() or "depth" in nm.lower()):

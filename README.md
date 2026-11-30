@@ -1,85 +1,148 @@
-# Pre-existing Allelic Expression and Plant Dosage Prediction (*Vitis* and *Populus*)
+# Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in *Vitis* and *Populus*
 
-End-to-end HPC SLURM alignment/phasing workflows, SNP N-masked WGS CNV and full-sibling 4-haplotype EM-HMM phasing modules, complete downstream *Vitis* and *Populus* Python analysis scripts, publication figure code, standalone unit and triploid-simulation tests, and machine-readable summary verification tables accompanying:
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-> Ahn E., Baek I., Kim M.S., and Meinhardt L.W. (2026). *Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in Vitis and Populus.*
+Analysis code, upstream SCINet Ceres Slurm pipelines, frozen reference functional annotation tables, summary verification tables, and automated unit tests accompanying the Research Article:
+
+> **Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in *Vitis* and *Populus***  
+> Ezekiel Ahn, Insuck Baek, Moon S. Kim, and Lyndel W. Meinhardt  
+> *Agricultural Research Service, United States Department of Agriculture (USDA-ARS), Beltsville, MD 20705, USA*
 
 ---
 
-## 1. Quick Standalone Verification (No External Sequencing Data Required)
+## Overview
 
-Install minimum tested Python dependencies (Python >= 3.10; requires `scipy>=1.11` for `scipy.stats.false_discovery_control` and `matplotlib>=3.8` for bold-italic mathtext `\mathbfit{}`) and run directly from the repository root:
+Across *Vitis vinifera* somatic deletions (8.99 Mb; 126 WGS-confirmed hemizygous genes) and 100 gamma-irradiated *Populus deltoides* × *P. nigra* F₁ trees (128 WGS-confirmed segmental CNVs plus 11 confirmed triploids; 300 RNA-seq libraries), this repository provides:
+
+1. **Upstream HPC Alignment, N-Masking, and Phasing Pipelines (`pipelines/scinet_ceres/`)** — Complete 4-stage Slurm workflows (`stage1_vitis_standard`, `stage2_vitis_nmask`, `stage3_populus_nmask`, `stage4_populus_phasing`) with bundled sample/gene manifests (`meta/`) and SHA-256-verified Ensembl Plants reference downloads.
+2. **Core Phasing & CNV Algorithms (`src/phasing/`)** — Zero-leakage LOTO-EM 4-haplotype phasing (`phase_fullsib_haplotypes.py`), 2-pass diploid-anchored N-masked WGS CNV calling (`aggregate_nmask_wgs_cnv.py`), and parental pseudo-testcross SNP extraction (`extract_testcross_snps.py`).
+3. **Frozen Reference Functional Annotations (`data/ref_annotations/`)** — Version-pinned *Vitis vinifera* Ensembl Plants release 52 (`vitis_12x_ensembl52_gene_annotations.tsv.gz`, SHA-256 `60925ecb784172d8565682988c0497fd6129cbea2d73c16d852c714fe6a468fe`) and *Populus trichocarpa* Pop_tri_v4 Ensembl Plants release 63 + UniProtKB taxon 3694 GO/protein-name lookup (`populus_v4_ensembl_go_desc.tsv.gz`, SHA-256 `2a788a5b109ce039be375e17d9b61ddc5466b79fa48c101b6d51f6aa3972a779`), accompanied by reproducible rebuild scripts.
+4. **End-to-End Downstream Statistical Analysis (`src/grapevine/`, `src/populus/`, `src/figures/`)** — Full producer-to-consumer workflow from HPC count/ASE exports through York/SIMEX EIV regression, LOTO RNA–WGS identity auditing, tree-level Wilcoxon TOST equivalence testing, shared-ramet sensitivity, unaltered diploid (`CN=2`) *trans* HC3/LOO Gene Balance sensitivity, and publication figure generation.
+5. **Standalone Verification & Unit-Test Suite (`src/verify_summary_tables.py`, `tests/`)** — Runs immediately out of the box with zero external sequencing downloads, independently recomputing manuscript summary statistics from bundled intermediate tables (`data/summary_tables/`) and stress-testing triploid ploidy classification, 4-haplotype phasing, and CNV calling on synthetic ground-truth cohorts.
+
+---
+
+## Quick Start (Standalone Verification — Runs Out of the Box)
+
+Requires Python ≥ 3.10. Install dependencies:
 
 ```bash
 pip install -r requirements.txt
+```
 
-# 1. Verify file integrity via SHA-256 checksums
-sha256sum -c SHA256SUMS.txt          # Linux / Git Bash
-# shasum -a 256 -c SHA256SUMS.txt    # macOS alternative
+Verify repository integrity:
 
-# 2. Independently recompute Vitis York/SIMEX EIV, Populus 88-tree CN=2 trans (OLS/HC3),
-#    all 8 tree-level TOST equivalence endpoints, and shared-ramet weighting parity
+```bash
+# Linux / WSL / Git Bash
+sha256sum -c SHA256SUMS.txt
+
+# macOS
+shasum -a 256 -c SHA256SUMS.txt
+```
+
+Run the standalone verification script and unit tests (no HPC downloads or raw FASTQ files needed):
+
+```bash
+# 1. Independently recompute grapevine York/SIMEX EIV, Populus 88-tree CN=2 OLS+HC3,
+#    tree-level TOST equivalence tests, and shared-ramet sensitivity parity:
 python src/verify_summary_tables.py
 
-# 3. Verify WGS-only ploidy classification on 100 real F1 QC fixtures (89 2n, 10 3n_1M2P, 1 3n_2M1P)
-#    and triploid-aware 4-haplotype phasing with bit-for-bit zero-leakage assertions
+# 2. Synthetic ground-truth validation of triploid 3n_1M2P / 3n_2M1P classification & phasing:
 python tests/test_triploid_ploidy_and_phasing.py
 
-# 4. Run synthetic low-depth phasing stress benchmarks, 2-pass diploid CNV normalization,
-#    testcross SNP filtering, and CN=3 zygosity classification tests
+# 3. End-to-end phasing, maternal/paternal CNV calling, and diploid-anchoring test suite:
 python tests/test_phasing_and_cnv_suite.py
 ```
 
-**Verification scope:** Commands 1–4 above execute out-of-the-box using only the bundled verification tables in `data/summary_tables/` and the 100 F1 WGS QC JSON fixtures in `tests/fixtures/wgs_qc/`. Re-running the full upstream/downstream cohort pipelines and regenerating Figures 1–5 / Supplemental Figures S1–S4 requires raw/processed matrices generated from the four public sequencing archives listed in Section 3.
-
 ---
 
-## 2. End-to-End Pipeline Execution Order
+## Full Cohort Re-execution (From Raw Sequencing Accessions)
 
-Set `PLANT_ALLELE_DOSAGE_DIR` to your workspace root (defaults to repository root) containing upstream outputs under `data/` and writing derived tables into `results/`:
+All raw sequencing data are publicly archived:
+- ***Vitis vinifera*** (72 RNA-seq + 2 WGS; Carbonell-Bejerano et al., 2017; Royo et al., 2016): ENA **PRJEB59180**, **PRJEB59181**, **PRJNA316879**
+- ***Populus deltoides* × *P. nigra* F₁** (3 parental WGS + 100 F₁ WGS + 300 F₁ RNA-seq; Bastiaanse et al., 2021): NCBI **PRJNA646720**, **PRJNA603198**, **PRJNA641122**
 
-| Stage | Script / Workflow | Primary Outputs |
+### Step A. Run Upstream Slurm Pipelines (`pipelines/scinet_ceres/`)
+
+```bash
+export SLURM_ACCOUNT=<your_slurm_account>   # SBATCH_ACCOUNT is also honored
+export PROJECT_ROOT=/path/to/plant_allele_dosage_work
+
+bash pipelines/scinet_ceres/stage1_vitis_standard/START_FULL72_CERES.sh
+bash pipelines/scinet_ceres/stage2_vitis_nmask/START_FULL36_CODE4.sh
+bash pipelines/scinet_ceres/stage3_populus_nmask/START_FULL_CODE5.sh
+bash pipelines/scinet_ceres/stage4_populus_phasing/START_FULL_CODE6.sh
+```
+
+See [pipelines/scinet_ceres/README.md](pipelines/scinet_ceres/README.md) for pinned Ensembl Plants FASTA/GTF URLs, SHA-256 checksums, smoke tests, recovery scripts, and the exact `unzip` commands that stage Stage 1–4 exports into `$PLANT_ALLELE_DOSAGE_DIR/data/ceres_*`.
+
+### Step B. Run Downstream Python Pipeline (`src/`)
+
+Set `PLANT_ALLELE_DOSAGE_DIR` to your staged data/results directory (defaults to the repository root if omitted):
+
+```bash
+export PLANT_ALLELE_DOSAGE_DIR=/path/to/plant-allele-dosage
+```
+
+| Stage | Script | Primary Outputs |
 |---|---|---|
-| HPC 1 (*Vitis* Std) | `pipelines/scinet_ceres/stage1_vitis_standard/` | `data/ceres_v1.0.2/` (72 RNA counts, WGS depth, joint SNP ADs) |
-| HPC 2 (*Vitis* N-mask) | `pipelines/scinet_ceres/stage2_vitis_nmask/` | `data/ceres_code4_nmask_v1.0.0/` (1.22M SNP N-masked counts, ASE, INDELs, Chr9 WGS) |
-| HPC 3 (*Populus* N-mask) | `pipelines/scinet_ceres/stage3_populus_nmask/` | `data/ceres_code5_populus_v1.0.0/` (15.18M SNP N-masked 300 RNA & 100 WGS matrices) |
-| HPC 4 (*Populus* Phasing) | `pipelines/scinet_ceres/stage4_populus_phasing/` (wraps `src/phasing/`) | `data/ceres_code6_populus_phasing_v1.1.0/aggregated/` (WGS ploidy, N-masked CNVs, 4-haplotype calls) |
-| *Vitis* 01 | `src/grapevine/01_resolve_garnacha_and_qc.py` | `results/counts_diploid_norm_72samples.tsv.gz`, `results/sample_qc_and_garnacha_diagnostics.csv` |
-| *Vitis* 02 | `src/grapevine/02_tempranillo_dosage_response.py` | `results/tempranillo_gene_dosage_table.csv` |
-| *Vitis* 03 | `src/grapevine/03_wgs_anchored_ase_mechanism.py` | `results/tempranillo_ase_gene_model.csv`, `results/tempranillo_ase_phased_snps.csv` |
-| *Vitis* 04 | `src/grapevine/04_garnacha_replication_and_audit.py` | `results/garnacha_36samples_resolved_table.csv`, `results/garnacha_chr2_250kb_loh.csv` |
-| *Vitis* 05 | `src/grapevine/05_deep_diagnostics_and_genome_scan.py` | `results/sample_72_tissue_stage_audit.csv` |
-| *Vitis* 06 | `src/grapevine/06_nmask_ase_indel_chr9_audit.py` | `results/counts_diploid_norm_tempranillo36_code4_nmask.tsv.gz`, `results/tempranillo_code4_nmask_*`, `results/chr9_wgs_and_rna_audit.csv` |
-| *Vitis* 07 | `src/grapevine/07_garnacha_trans_and_het_audit.py` | `results/tempranillo_126_hemizygous_master_annotated.csv`, `results/tempranillo_code4_context6_official.csv` |
-| *Vitis* 08 | `src/grapevine/08_eiv_cross_tissue_and_heterogeneity.py` | `results/revision_reanalysis_summary.json` |
-| *Populus* 01 | `src/populus/01_rna_wgs_loto_identity_audit.py` | `results/v3_rna_wgs_loto_identity_300runs.csv`, `results/v3_rna_wgs_identity_audit_summary.json` |
-| *Populus* 02 | `src/populus/02_dosage_and_haplotype_analysis.py` | `results/v3_populus_cn1_nmask_hap_matched.csv`, `results/v3_populus_cn3_nmask_hap_matched.csv`, `results/v3_populus_paired_del_ins.csv`, `results/v3_populus_cnv_events_master_128.csv`, `results/v3_populus_definitive_results.json` |
-| *Populus* 03 | `src/populus/03_split_half_and_diploid_trans_controls.py` | `results/v3_extra_controls.json` |
-| *Populus* 04 | `src/populus/04_cnv_fingerprint_and_e2_pertree.py` | `results/v31_e2_per_tree_88diploids.csv`, `results/v31_vitis_eiv54_inputs.csv`, `results/v31_rna_wgs_cnv_fingerprint_nmask128.csv`, `results/v31_review_revisions.json` |
+| *Vitis* 01 | `src/grapevine/01_resolve_garnacha_and_qc.py` | `results/sample_qc_and_garnacha_diagnostics.csv`, `results/counts_diploid_norm_72samples.tsv.gz`, `results/garnacha_36samples_resolved_table.csv` |
+| *Vitis* 02 | `src/grapevine/02_tempranillo_dosage_response.py` | `results/tempranillo_gene_dosage_table.csv`, `results/tempranillo_context_dosage_summary.csv` |
+| *Vitis* 03 | `src/grapevine/03_wgs_anchored_ase_mechanism.py` | `results/tempranillo_ase_phased_snps.csv`, `results/tempranillo_ase_gene_model.csv` |
+| *Vitis* 04 | `src/grapevine/04_garnacha_replication_and_audit.py` | `results/garnacha_vs_tempranillo_chr2_loh_genes.csv` |
+| *Vitis* 05 | `src/grapevine/05_deep_diagnostics_and_genome_scan.py` | `results/sample_72_tissue_stage_audit.csv`, `results/tempranillo_126_hemizygous_master_annotated.csv` (initial) |
+| *Vitis* 06 | `src/grapevine/06_nmask_ase_indel_chr9_audit.py` | `results/counts_diploid_norm_tempranillo36_code4_nmask.tsv.gz`, `results/tempranillo_code4_nmask_ase_gene_model.csv`, `results/tempranillo_code4_nmask_indelfree100_gene_model.csv`, `results/tempranillo_code4_nmask_phased_snps.csv` |
+| *Vitis* 07 | `src/grapevine/07_garnacha_trans_and_het_audit.py` | `results/tempranillo_126_hemizygous_master_annotated.csv` (with Ensembl 52 annotations), `results/tempranillo_code4_context6_official.csv` |
+| *Vitis* 08 | `src/grapevine/08_annotate_ensembl52_genes.py` | Verifies/rebuilds `data/ref_annotations/vitis_12x_ensembl52_gene_annotations.tsv.gz` (`--fetch-remote` for live Ensembl 52 FTP) and refreshes `ensembl52_description` |
+| *Vitis* 09 | `src/grapevine/09_eiv_cross_tissue_and_heterogeneity.py` | `results/revision_reanalysis_summary.json` |
+| *Populus* 00 | `src/populus/00_fetch_populus_annotations.py` | Verifies/rebuilds `data/ref_annotations/populus_v4_ensembl_go_desc.tsv.gz` (`--fetch-remote` for live Ensembl 63 + UniProtKB 3694) |
+| *Populus* 01 | `src/populus/01_rna_wgs_loto_identity_audit.py` | `results/v3_loto_rna_wgs_audit.json`, `results/v3_rna300_cnv_fingerprint.csv`, `results/v3_loto_2n_matches.csv` |
+| *Populus* 02 | `src/populus/02_dosage_and_haplotype_analysis.py` | `results/v3_populus_definitive_results.json`, `results/v3_populus_cnv_events_master_128.csv`, `results/v3_populus_cn1_nmask_hap_matched.csv`, `results/v3_populus_cn3_nmask_hap_matched.csv`, `results/v3_populus_paired_del_ins.csv` |
+| *Populus* 03 | `src/populus/03_split_half_and_diploid_trans_controls.py` | `results/v3_extra_controls_summary.json` |
+| *Populus* 04 | `src/populus/04_cnv_fingerprint_and_e2_pertree.py` | `results/v31_e2_per_tree_88diploids.csv`, `results/v31_vitis_eiv54_inputs.csv`, `results/populus_cnv_fingerprint_and_e2_summary.json` |
 | *Populus* 05 | `src/populus/05_e2_hc3_and_loo_sensitivity.py` | `results/v32_e2_full_sensitivity_table.csv`, `results/v32_review_revisions.json` |
-| *Populus* 06 | `src/populus/06_tree_level_tests_and_ramet_sensitivity.py` | `results/v33_tree_level_endpoints.csv`, `results/v33_triploid_binned_curves.csv`, `results/v33_ramet_sensitivity_summary.csv`, `results/v33_cnv_fingerprint_audit_300runs.csv`, `results/v33_review_revisions.json` |
-| Figures | `src/figures/generate_publication_figures.py` | `figures_v33/Figure_1..5` and `Figure_S1..S4` (300 DPI PNG + vector PDF; falls back to `data/summary_tables/` for bundled canonical stats) |
+| *Populus* 06 | `src/populus/06_tree_level_tests_and_ramet_sensitivity.py` | `results/v33_tree_level_endpoints.csv`, `results/v33_ramet_sensitivity_summary.csv`, `results/v33_triploid_binned_curves.csv`, `results/v33_cnv_fingerprint_audit_300runs.csv`, `results/v33_review_revisions.json` |
+| Figures | `src/figures/generate_publication_figures.py` | Publication figures (Figures 1–5 and Supplemental Figures S1–S4) |
 
 ---
 
-## 3. Public Sequencing Data Accessions & HPC Stage Labels
+## Repository Structure
 
-Raw sequencing reads are publicly archived under:
-- ***Vitis vinifera* RNA-seq (72 libraries):** ENA BioProject `PRJEB60837`
-- ***Vitis vinifera* WGS (Tempranillo Tinto & Blanco):** NCBI SRA `PRJNA301084`
-- ***Populus* parental & 100 F1 WGS:** NCBI SRA `PRJNA241273`
-- ***Populus* F1 expanding-leaf RNA-seq (300 libraries):** NCBI SRA `PRJNA646735`
-
-Upstream SLURM scripts under `pipelines/scinet_ceres/` use parameterized environment variables (`PROJECT_ROOT`, `SLURM_ACCOUNT`) rather than cluster-specific paths. Legacy HPC stage identifiers retained in internal script/directory names correspond to:
-- `CODE3` (`stage1_vitis_standard`) — Standard *V. vinifera* 12X reference alignment (72 RNA + 2 WGS libraries).
-- `CODE4` (`stage2_vitis_nmask`) — Whole-genome SNP N-masked *V. vinifera* realignment (1,223,470 SNPs; 36 Tempranillo RNA libraries).
-- `CODE5` (`stage3_populus_nmask`) — Whole-genome SNP N-masked *Populus* Pop_tri_v4 realignment (15,175,932 SNPs; 300 RNA + 100 F1 WGS libraries).
-- `CODE6` (`stage4_populus_phasing`) — N-masked F1 WGS diploid-calibrated CNV segmentation, ploidy calling, and triploid-aware 4-haplotype phasing.
+```text
+├── README.md
+├── LICENSE                                  # MIT License + USDA-ARS 17 U.S.C. 105 notice
+├── CITATION.cff                             # Machine-readable citation metadata (with ORCID)
+├── .zenodo.json                             # Zenodo archival metadata
+├── .gitattributes                           # Enforces LF line endings across platforms
+├── requirements.txt                         # Pinned minimum Python package versions
+├── SHA256SUMS.txt                           # SHA-256 checksums for all tracked files
+├── data/
+│   ├── ref_annotations/                     # Frozen Ensembl Plants 52 (Vitis) & 63 + UniProt (Populus) lookups
+│   └── summary_tables/                      # Bundled canonical tables for out-of-the-box verification
+├── pipelines/
+│   └── scinet_ceres/                        # 4-stage Slurm HPC pipelines + sample/gene manifests
+│       ├── README.md
+│       ├── stage1_vitis_standard/
+│       ├── stage2_vitis_nmask/
+│       ├── stage3_populus_nmask/
+│       └── stage4_populus_phasing/
+├── src/
+│   ├── verify_summary_tables.py             # Standalone verification of all summary statistics
+│   ├── phasing/                             # Core Populus 4-haplotype phasing & CNV algorithms
+│   ├── grapevine/                           # Vitis downstream scripts (01–09)
+│   ├── populus/                             # Populus downstream scripts (00–06)
+│   └── figures/                             # Publication figure generator
+└── tests/
+    ├── test_triploid_ploidy_and_phasing.py  # Triploid synthetic ground-truth validation
+    └── test_phasing_and_cnv_suite.py        # End-to-end phasing & CNV unit test suite
+```
 
 ---
 
-## 4. Funding & License
+## Citation
 
-Supported by U.S. Department of Agriculture, Agricultural Research Service (USDA-ARS), In-House Projects Nos. `8042-21220-258-000-D` and `8042-21000-303-000-D`.
+If you use this code or analysis framework, please cite our manuscript (see [CITATION.cff](CITATION.cff)).
 
-Works prepared by USDA-ARS employees as part of their official duties are not subject to domestic copyright protection in the United States under 17 U.S.C. 105. Outside the United States, and to the extent any copyright applies, this repository is released under the [MIT License](LICENSE).
+## License
+
+This work was prepared by employees of the United States Department of Agriculture, Agricultural Research Service (USDA-ARS) as part of their official duties. Under 17 U.S.C. 105, works of the U.S. Government are not subject to domestic copyright protection in the United States. Outside the United States, and to the extent any copyright applies, this software is released under the [MIT License](LICENSE).

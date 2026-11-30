@@ -172,7 +172,7 @@ def build_code4_norm_counts(manifest: pd.DataFrame, t_meta: pd.DataFrame) -> pd.
 
 
 def main() -> None:
-    manifest = pd.read_csv(C3_DIR / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz", sep="\t")
+    manifest = pd.read_csv((C3_DIR / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz" if (C3_DIR / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "pipelines" / "scinet_ceres" / "stage1_vitis_standard" / "meta" / "vitis_12x_dna_gene_manifest.tsv.gz"), sep="\t")
     t_meta = pd.read_csv(C4_DIR / "meta" / "tempranillo36_samples.tsv", sep="\t")
     t_meta["geno"] = t_meta["ena_sample_title"].str[:2]
     t_meta["rep"] = t_meta["rep_ena_title"].astype(int)

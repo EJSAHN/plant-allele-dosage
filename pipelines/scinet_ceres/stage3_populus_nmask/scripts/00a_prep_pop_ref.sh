@@ -1,6 +1,5 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 #SBATCH --job-name=c5v100_ref
-#SBATCH --account=${SLURM_ACCOUNT:-your_slurm_account}
 #SBATCH --partition=ceres
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -36,8 +35,20 @@ if [ -s "${REF_DIR}/ref_concordance_qc.json" ] \
   exit 0
 fi
 
-# 1. Copy bundled Ensembl Plants release-60 GTF
-cp -f "${CODE_DIR}/ref_bundle/Populus_trichocarpa.Pop_tri_v4.60.gtf.gz" "${REF_DIR}/"
+# 1. Copy bundled Ensembl Plants release-60 GTF if present, otherwise download directly (SHA-256 verified below)
+GTF_GZ="${REF_DIR}/Populus_trichocarpa.Pop_tri_v4.60.gtf.gz"
+if [ -s "${CODE_DIR}/ref_bundle/Populus_trichocarpa.Pop_tri_v4.60.gtf.gz" ]; then
+  cp -f "${CODE_DIR}/ref_bundle/Populus_trichocarpa.Pop_tri_v4.60.gtf.gz" "${GTF_GZ}"
+elif [ ! -s "${GTF_GZ}" ]; then
+  echo "[DOWNLOAD] Fetching Ensembl Plants release-60 Populus_trichocarpa.Pop_tri_v4.60.gtf.gz..."
+  if ! curl -fsSL --retry 5 --retry-delay 5 -o "${GTF_GZ}.part" \
+      "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-60/gtf/populus_trichocarpa/Populus_trichocarpa.Pop_tri_v4.60.gtf.gz"; then
+    echo "[WARN] Primary EBI HTTPS failed; trying HTTP mirror..."
+    curl -fsSL --retry 5 --retry-delay 5 -o "${GTF_GZ}.part" \
+      "http://ftp.ensemblgenomes.org/pub/plants/release-60/gtf/populus_trichocarpa/Populus_trichocarpa.Pop_tri_v4.60.gtf.gz"
+  fi
+  mv -f "${GTF_GZ}.part" "${GTF_GZ}"
+fi
 
 # 2. Download matching Ensembl Plants release-60 Pop_tri_v4 FASTA (~115 MB)
 FA_GZ="${REF_DIR}/Populus_trichocarpa.Pop_tri_v4.dna.toplevel.fa.gz"

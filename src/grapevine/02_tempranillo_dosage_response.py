@@ -35,7 +35,7 @@ def bootstrap_median_ci(vals: np.ndarray, n_boot: int = 2000, seed: int = 202611
 
 def main() -> None:
     meta = pd.read_csv(DATA / "meta" / "grape72_samples.tsv", sep="\t")
-    manifest = pd.read_csv(DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz", sep="\t")
+    manifest = pd.read_csv((DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz" if (DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "pipelines" / "scinet_ceres" / "stage1_vitis_standard" / "meta" / "vitis_12x_dna_gene_manifest.tsv.gz"), sep="\t")
     wgs = pd.read_csv(DATA / "ase_joint" / "wgs_tt_tb_gene_depth.tsv", sep="\t")
     norm = pd.read_csv(RES / "counts_diploid_norm_72samples.tsv.gz", sep="\t", index_col=0)
 

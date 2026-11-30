@@ -1,4 +1,4 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 # Resolve bioinformatics tools + Python >= 3.8 on USDA SCINet/Ceres:
 #   Priority 1: Isolated project micromamba env (${PROJECT_ROOT}/env/rnaseq_env) if present
 #   Priority 2: Official Ceres Lmod modules (python_3, miniconda, hisat2, samtools, subread, bcftools, minimap2, sratoolkit)
@@ -85,6 +85,6 @@ if [ "${#MISSING[@]}" -gt 0 ] || [ "${PY_VER_OK}" -eq 0 ]; then
   [ "${#MISSING[@]}" -gt 0 ] && echo "ERROR: Missing required tools: ${MISSING[*]}" >&2
   [ "${PY_VER_OK}" -eq 0 ] && echo "ERROR: python3 >= 3.8 required, found: ${PY_VER}" >&2
   echo "Fix (SCINet recommended: run on an interactive compute node via salloc, NOT the login node):" >&2
-  echo "  salloc -A ${SLURM_ACCOUNT:-your_slurm_account} -p ceres -t 00:30:00 -c 4 --mem=8G bash ${CODE_DIR:-code/CODE3_CERES_Grape72_WGS_v1.0.2}/scripts/install_local_mamba_env.sh" >&2
+  echo "  salloc -A ${SLURM_ACCOUNT:-<your_slurm_account>} -p ceres -t 00:30:00 -c 4 --mem=8G bash ${CODE_DIR:-pipelines/scinet_ceres/stage1_vitis_standard}/scripts/install_local_mamba_env.sh" >&2
   return 1 2>/dev/null || exit 1
 fi

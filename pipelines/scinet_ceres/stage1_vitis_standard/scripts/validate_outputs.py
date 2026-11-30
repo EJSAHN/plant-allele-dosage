@@ -1,4 +1,4 @@
-"""Strict manifest-driven validator for CODE3_CERES_Grape72_WGS_v1.0.2.
+r"""Strict manifest-driven validator for CODE3_CERES_Grape72_WGS_v1.0.2.
 
 Python >= 3.8 compatible (`from __future__ import annotations`).
 Hardened checks:

@@ -1,6 +1,5 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 #SBATCH --job-name=c3v102_wgs
-#SBATCH --account=${SLURM_ACCOUNT:-your_slurm_account}
 #SBATCH --partition=ceres
 #SBATCH --nodes=1
 #SBATCH --ntasks=1

@@ -3,11 +3,11 @@ and shared-ramet weighting sensitivity under synchronized primary filters.
 
 Enforces primary-filter parity across all downstream Populus summaries:
   1. CN=3 relative k_nig per-tree TOST uses exact var_ase_dp >= 20 (n = 9,151 gene-events across 33 trees).
-  2. Triploid Fig 5C observed binned curves + 9-tree 3n_1M2P TOST use exact E1 filter from 08k:
+  2. Triploid Fig 5C observed binned curves + 9-tree 3n_1M2P TOST use the primary E1 filter:
      vdp >= 30, excluding chromosomes in cnv_chrs[g], f2n_all in [0.05, 0.95], vf in [0.02, 0.98]
-     on exact 08k valid_gids -> asserts exact n = 143,823 (3n_1M2P) and n = 19,609 (3n_2M1P)!
+     on the primary valid_gids universe -> asserts exact n = 143,823 (3n_1M2P) and n = 19,609 (3n_2M1P).
   3. Ramet weighting sensitivity (primary_run_equal_256 vs ramet_balanced_250 vs one_run_per_ramet_250)
-     uses exact 08k/08m valid_gids, DESeq2 normalization, 500-kb event boundary trimming (>1 Mb),
+     uses the primary valid_gids universe, DESeq2 normalization, 500-kb event boundary trimming (>1 Mb),
      dip_mask.sum() >= 20, var_ase_dp >= 20 (CN=3 k_nig), and all 6 GO functional classes:
      asserts primary_run_equal_256 reproduces EXACT primary counts & medians
      (16,826 / 8,211 / 9,370 / 6,987 / 9,151; C_del=1.0213, C_ins=0.9901, Rib 0.9993->1.1279)!
@@ -39,7 +39,7 @@ PROJ = Path(os.environ.get("PLANT_ALLELE_DOSAGE_DIR", str(Path(__file__).resolve
 RES = PROJ / "results"
 C5_DIR = PROJ / "data" / "ceres_code5_populus_v1.0.0"
 C6_DIR = PROJ / "data" / "ceres_code6_populus_phasing_v1.1.0"
-ANN_P = PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz"
+ANN_P = (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz" if (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz")
 
 LOW_QC_RUNS = {"SRR12240219"}
 SWAP_2N_RUNS = {
@@ -254,7 +254,7 @@ def main() -> None:
     # =========================================================================
     # 2. LOAD EXACT upstream/upstream GENE UNIVERSE & MATRICES (FOR R1 & R2 PARITY)
     # =========================================================================
-    print("\n=== 2. LOADING EXACT 08k/08m GENE UNIVERSE & MATRICES ===")
+    print("\n=== 2. LOADING PRIMARY GENE UNIVERSE & MATRICES ===")
     c5_agg = C5_DIR / "aggregated"
     c6_agg = C6_DIR / "aggregated"
     meta_rna = pd.read_csv(C5_DIR / "meta" / "f1_rna300.tsv", sep="\t")
@@ -281,7 +281,7 @@ def main() -> None:
     b500_map = {(str(r["chrom"]), int(r["start0"]) // 500_000): idx for idx, r in c6_b500.iterrows()}
     b100_map = {(str(r["chrom"]), int(r["start0"]) // 100_000): idx for idx, r in c6_b100.iterrows()}
 
-    # EXACT 08k:270-288 & 08m:505-517 valid_gids definition
+    # Primary valid_gids definition (CN=2 expression filter across diploid trees)
     main_chrs = {str(i) for i in range(1, 20)}
     gm = genes_df[genes_df["chrom"].astype(str).isin(main_chrs)].copy()
     gm["chrom"] = gm["chrom"].astype(str)
@@ -340,7 +340,7 @@ def main() -> None:
     # =========================================================================
     # 3. synchronized filter: TRIPLOID FIG 5C CURVES & 9-TREE TOST MATCHING EXACT upstream E1 FILTER
     # =========================================================================
-    print("\n=== 3. R2 FIX: TRIPLOID CURVES & 9-TREE TOST (EXACT 08k E1: vdp>=30, excl cnv_chrs!) ===")
+    print("\n=== 3. TRIPLOID CURVES & 9-TREE TOST (E1 FILTER: vdp>=30, EXCLUDING CNV CHRS) ===")
     delt_2n = np.zeros((G, len(genos)), dtype=np.int32)
     nig_2n = np.zeros((G, len(genos)), dtype=np.int32)
     for gi, g in enumerate(genos):
@@ -393,7 +393,7 @@ def main() -> None:
     df_1m2p_e1, ks_1m2p_e1 = collect_triploid_exact_e1(tri_1m2p_clean, is_2m1p=False)
     df_2m1p_e1, ks_2m1p_e1 = collect_triploid_exact_e1(tri_2m1p, is_2m1p=True)
 
-    # HARD ASSERTIONS: EXACT E1 PARITY WITH 08k
+    # HARD ASSERTIONS: EXACT E1 PARITY WITH PRIMARY ANALYSIS
     assert len(df_1m2p_e1) == 143823, f"Expected 143,823 3n_1M2P E1 obs, got {len(df_1m2p_e1)}"
     assert df_1m2p_e1["gene_id"].nunique() == 22066
     assert len(df_2m1p_e1) == 19609, f"Expected 19,609 3n_2M1P E1 obs, got {len(df_2m1p_e1)}"
@@ -444,9 +444,9 @@ def main() -> None:
     )
 
     # =========================================================================
-    # 4. synchronized filter: SHARED-RAMET (_O) WEIGHTING SENSITIVITY REPRODUCING EXACT upstream/08m
+    # 4. SHARED-RAMET (_O) WEIGHTING SENSITIVITY REPRODUCING PRIMARY COUNTS AND MEDIANS
     # =========================================================================
-    print("\n=== 4. R1 FIX: SHARED-RAMET WEIGHTING SENSITIVITY (EXACT 08k/08m PARITY ASSERTED!) ===")
+    print("\n=== 4. SHARED-RAMET WEIGHTING SENSITIVITY (PRIMARY PARITY ASSERTED) ===")
     pass_meta = meta_rna[meta_rna["run_accession"].isin(allowed_2n_runs)].copy()
     pass_meta["ramet_stem"] = pass_meta["rep_tag"].astype(str).map(lambda s: re.sub(r"(_RD|_O)+$", "", s))
     pass_meta["is_O"] = pass_meta["rep_tag"].astype(str).str.endswith("_O")
@@ -564,7 +564,7 @@ def main() -> None:
                 d_g[:, gi] = np.sum(ram_ds, axis=0)
                 n_g[:, gi] = np.sum(ram_ns, axis=0)
 
-        # EXACT 08k:488-505 per-gene diploid baseline & filtering
+        # Primary per-gene diploid baseline & filtering
         cn1_rows, cn3_rows = [], []
         for eid, g, ctype, gidxs in ev_specs:
             gi = g2i[g]
@@ -749,7 +749,7 @@ def main() -> None:
     assert abs(p0["e2_cn2"]["Ribosomal_subunits"]["aneup64_med"] - 1.1279) < 1e-4
     assert abs(p0["e2_cn2"]["Ribosomal_subunits"]["grp_hc3_p"] - 0.0072) < 2e-4
     assert abs(p0["e2_cn2"]["Ribosomal_subunits"]["slope10Mb_hc3_p"] - 0.0034) < 2e-4
-    print("  [ASSERT PASS] primary_run_equal_256 reproduces 100.000% of primary 08k/08m counts, medians & E2 HC3 P-values!")
+    print("  [ASSERT PASS] primary_run_equal_256 reproduces 100% of primary counts, medians, and E2 HC3 P-values.")
 
     pd.DataFrame(ramet_flat).to_csv(RES / "v33_ramet_sensitivity_summary.csv", index=False)
     out["ramet_weighting_sensitivity"] = {

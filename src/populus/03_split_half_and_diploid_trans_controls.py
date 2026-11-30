@@ -252,7 +252,7 @@ def main() -> None:
     # Also test split-half SAME-ESTIMATOR vs DISJOINT-ESTIMATOR reliability of C_del and C_ins
     # 3. E2 Birchler Gene Balance *trans* control on DIPLOID CN=2 chromosomes of the SAME aneuploid trees
     print("\n=== 3. E2 DIPLOID-CHROMOSOME TRANS CONTROL & EXPRESSION-LEVEL CHECK ===")
-    pop_ann_p = PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz"
+    pop_ann_p = (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz" if (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz")
     import re
     pann = pd.read_csv(pop_ann_p, sep="\t", dtype=str).fillna("")
     desc_map = dict(zip(pann["gene_id"], pann["description"].str.lower()))

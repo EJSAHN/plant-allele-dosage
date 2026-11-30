@@ -1,4 +1,4 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 # Resolve bioinformatics tools + Python >= 3.8 on USDA SCINet/Ceres for CODE6
 CHECK_ONLY=0
 if [ "${1:-}" = "--check" ]; then

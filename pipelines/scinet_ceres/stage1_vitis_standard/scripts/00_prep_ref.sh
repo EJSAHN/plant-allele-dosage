@@ -1,6 +1,5 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 #SBATCH --job-name=c3v102_ref
-#SBATCH --account=${SLURM_ACCOUNT:-your_slurm_account}
 #SBATCH --partition=ceres
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
@@ -28,8 +27,20 @@ if [ "${S3_OK}" -eq 0 ] && [ "${ENA_OK}" -eq 0 ]; then
   exit 1
 fi
 
-# 1. Copy bundled Ensembl 12X.52 GTF
-cp -f "${CODE_DIR}/ref_bundle/Vitis_vinifera.12X.52.gtf.gz" "${REF_DIR}/"
+# 1. Copy bundled Ensembl Plants release-52 GTF if present, otherwise download directly (SHA-256 verified below)
+GTF_GZ="${REF_DIR}/Vitis_vinifera.12X.52.gtf.gz"
+if [ -s "${CODE_DIR}/ref_bundle/Vitis_vinifera.12X.52.gtf.gz" ]; then
+  cp -f "${CODE_DIR}/ref_bundle/Vitis_vinifera.12X.52.gtf.gz" "${GTF_GZ}"
+elif [ ! -s "${GTF_GZ}" ]; then
+  echo "[DOWNLOAD] Fetching Ensembl Plants release-52 Vitis_vinifera.12X.52.gtf.gz..."
+  if ! curl -fsSL --retry 5 --retry-delay 5 -o "${GTF_GZ}.part" \
+      "https://ftp.ensemblgenomes.ebi.ac.uk/pub/plants/release-52/gtf/vitis_vinifera/Vitis_vinifera.12X.52.gtf.gz"; then
+    echo "[WARN] Primary EBI HTTPS failed; trying HTTP mirror..."
+    curl -fsSL --retry 5 --retry-delay 5 -o "${GTF_GZ}.part" \
+      "http://ftp.ensemblgenomes.org/pub/plants/release-52/gtf/vitis_vinifera/Vitis_vinifera.12X.52.gtf.gz"
+  fi
+  mv -f "${GTF_GZ}.part" "${GTF_GZ}"
+fi
 
 # 2. Download matching Ensembl Plants release-52 DNA toplevel FASTA (atomic .part -> final)
 FA_GZ="${REF_DIR}/Vitis_vinifera.12X.dna.toplevel.fa.gz"

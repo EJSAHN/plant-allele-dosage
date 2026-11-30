@@ -1,9 +1,13 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
+
+SLURM_ACCOUNT="${SLURM_ACCOUNT:-${SBATCH_ACCOUNT:-}}"
+: "${SLURM_ACCOUNT:?Set SLURM_ACCOUNT (or SBATCH_ACCOUNT) before submitting Slurm jobs}"
 
 PROJECT_ROOT="${PROJECT_ROOT:-$PWD/work}"
 PKG_NAME="CODE5_CERES_Populus_Validation_v1.0.0"
-CODE_DIR="${PROJECT_ROOT}/code/${PKG_NAME}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CODE_DIR="${CODE_DIR:-${SCRIPT_DIR}}"
 RUN_ROOT="${PROJECT_ROOT}/runs/CODE5_CERES_Populus_v1.0.0"
 SLURM_LOG_DIR="${RUN_ROOT}/logs/slurm"
 
@@ -22,13 +26,13 @@ source "${CODE_DIR}/scripts/load_tools.sh" --check
 echo ""
 echo "=== Submitting CODE5 Full Populus Validation Pipeline (3 Parents + 100 F1 WGS + 300 F1 N-Masked RNA) ==="
 
-JOB0A=$(sbatch --parsable \
+JOB0A=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --export=ALL \
   --output="${SLURM_LOG_DIR}/00a_ref_%j.out" \
   --error="${SLURM_LOG_DIR}/00a_ref_%j.err" \
   "${CODE_DIR}/scripts/00a_prep_pop_ref.sh")
 
-JOB0B=$(sbatch --parsable \
+JOB0B=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --array=1-3 \
   --dependency="afterok:${JOB0A}" \
   --kill-on-invalid-dep=yes \
@@ -37,7 +41,7 @@ JOB0B=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/00b_par_%A_%a.err" \
   "${CODE_DIR}/scripts/00b_parent_wgs_array.sh")
 
-JOB0C=$(sbatch --parsable \
+JOB0C=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --dependency="afterok:${JOB0B}" \
   --kill-on-invalid-dep=yes \
   --export=ALL \
@@ -45,7 +49,7 @@ JOB0C=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/00c_snp_%j.err" \
   "${CODE_DIR}/scripts/00c_parent_snps_nmask_index.sh")
 
-JOB1=$(sbatch --parsable \
+JOB1=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --array=1-100%10 \
   --dependency="afterok:${JOB0C}" \
   --kill-on-invalid-dep=yes \
@@ -54,7 +58,7 @@ JOB1=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/01_wgs100_%A_%a.err" \
   "${CODE_DIR}/scripts/01_f1_wgs100_array.sh")
 
-JOB2=$(sbatch --parsable \
+JOB2=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --array=1-300%32 \
   --dependency="afterok:${JOB0C}" \
   --kill-on-invalid-dep=yes \
@@ -63,7 +67,7 @@ JOB2=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/02_rna300_%A_%a.err" \
   "${CODE_DIR}/scripts/02_f1_rna300_array.sh")
 
-JOB3=$(sbatch --parsable \
+JOB3=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --dependency="afterok:${JOB1}:${JOB2}" \
   --kill-on-invalid-dep=yes \
   --export=ALL,PIPELINE_MODE=full \
@@ -71,7 +75,7 @@ JOB3=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/03_agg_%j.err" \
   "${CODE_DIR}/scripts/03_aggregate_poplar_results.sh")
 
-JOB4=$(sbatch --parsable \
+JOB4=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --dependency="afterany:${JOB0A}:${JOB0B}:${JOB0C}:${JOB1}:${JOB2}:${JOB3}" \
   --export=ALL,PIPELINE_MODE=full \
   --output="${SLURM_LOG_DIR}/04_col_full_%j.out" \

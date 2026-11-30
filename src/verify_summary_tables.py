@@ -1,4 +1,4 @@
-"""Standalone, self-contained verification script for The Plant Cell v3.3 review package.
+"""Standalone, self-contained verification script for the Vitis and Populus allelic dosage manuscript.
 
 Independently recomputes from the bundled intermediate CSV tables (zero external paths):
   1. Grapevine 54-gene York et al. (2004) EIV regression (rep-var uncorrelated, rep-var with
@@ -178,8 +178,10 @@ def verify_ramet_parity(ram_df: pd.DataFrame, canon: dict | None = None, verbose
         assert abs(float(r["rib_grp_hc3_p"]) - rib_ref["group_covadj_hc3_p"]) < 1e-3, "rib_grp_hc3_p mismatch"
         assert abs(float(r["rib_10Mb_hc3_p"]) - rib_ref["slope10Mb_anyc6_hc3_p"]) < 1e-3, "rib_10Mb_hc3_p mismatch"
         for _, row in ram_df.iterrows():
-            if row["scheme"] != "primary_run_equal_256":
-                assert float(row["rib_grp_hc3_p"]) <= 0.0072, f"Unexpected ramet rib_grp_hc3_p: {row['scheme']}"
+            assert float(row["rib_grp_hc3_p"]) <= 0.0073, f"Unexpected ramet rib_grp_hc3_p: {row['scheme']}"
+            assert float(row["rib_10Mb_hc3_p"]) <= 0.0056, f"Unexpected ramet rib_10Mb_hc3_p: {row['scheme']}"
+            assert float(row["pro_grp_hc3_p"]) <= 0.0012, f"Unexpected ramet pro_grp_hc3_p: {row['scheme']}"
+            assert float(row["tf_grp_hc3_p"]) <= 0.0021, f"Unexpected ramet tf_grp_hc3_p: {row['scheme']}"
     if verbose:
         for _, row in ram_df.iterrows():
             print(

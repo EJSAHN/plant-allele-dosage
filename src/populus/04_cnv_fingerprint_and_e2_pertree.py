@@ -1,7 +1,7 @@
 """Populus CNV-fingerprint auditing, per-tree unaltered CN=2 functional analysis, and grapevine EIV inputs.
 
 Produces:
-  1. results/v31_review_revisions.json              — All canonical v3.1 revision statistics
+  1. results/populus_cnv_fingerprint_and_e2_summary.json — Summary JSON of CNV fingerprint and E2 audit
   2. results/v31_cnv_fingerprint_audit_300runs.csv  — Dual CODE5 (unmasked) vs CODE6 (N-masked 128)
                                                       CNV-fingerprint audit resolving all 21 flagged runs
   3. results/v31_e2_per_tree_88diploids.csv         — Per-tree unaltered CN=2 functional medians across
@@ -34,7 +34,7 @@ RES = PROJ / "results"
 C3_ZIP = PROJ / "ceres_packages" / "CODE3_CERES_Grape72_WGS_v1.0.2.zip"
 C5_DIR = PROJ / "data" / "ceres_code5_populus_v1.0.0"
 C6_DIR = PROJ / "data" / "ceres_code6_populus_phasing_v1.1.0"
-ANN_P = PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz"
+ANN_P = (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz" if (PROJ / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz")
 
 LOW_QC_RUNS = {"SRR12240219"}
 SWAP_2N_RUNS = {
@@ -167,7 +167,16 @@ def main() -> None:
     # =========================================================================
     print("=== 1. GRAPEVINE AUDIT: WGS DEPTH SCRIPT, S8, VIT_02s0033g00870, AND EIV54 ===")
     wgs_ctrl_snippet = ""
-    if C3_ZIP.exists():
+    s1_scripts = Path(__file__).resolve().parents[2] / "pipelines" / "scinet_ceres" / "stage1_vitis_standard" / "scripts"
+    if s1_scripts.exists():
+        for fp in sorted(s1_scripts.iterdir()):
+            if fp.suffix in (".py", ".sh"):
+                txt = fp.read_text(encoding="utf-8", errors="ignore")
+                if "wgs_tt_tb_gene_depth" in txt:
+                    ix = txt.find("wgs_tt_tb_gene_depth")
+                    wgs_ctrl_snippet = f"{fp.name}:\n" + txt[max(0, ix - 800):ix + 1400]
+                    break
+    elif C3_ZIP.exists():
         with zipfile.ZipFile(C3_ZIP) as zf:
             for name in zf.namelist():
                 if name.endswith(".py") or name.endswith(".sh"):
@@ -226,7 +235,7 @@ def main() -> None:
     tb_reps = np.column_stack([g54["TB_rep1_expr"], g54["TB_rep2_expr"], g54["TB_rep3_expr"]])
     r_reps = tb_reps / np.maximum(1e-3, tt_reps)
 
-    # Method A (08f exact): replicate mean variance + binomial floor for vx, replicate ratio variance / 3 for vy
+    # Method A (replicate-variance): replicate mean variance + binomial floor for vx, replicate ratio variance / 3 for vy
     vx_rep = np.var(f_reps, axis=1, ddof=1) / 3.0
     vx_bin = g54["f_rem_TT"].to_numpy() * (1.0 - g54["f_rem_TT"].to_numpy()) / np.maximum(1.0, g54["tt_ase_dp"].to_numpy())
     vx_pooled = np.maximum(vx_rep, vx_bin)
@@ -546,7 +555,7 @@ def main() -> None:
         other_8_detail[g] = {"code5_calls": c5_by_g[g], "code6_calls": c6_by_g[g]}
         print(f"  Other-8 tree {g}: C5={c5_by_g[g]} | C6={c6_by_g[g]}")
 
-    # Diploid-only DESeq2 normalization (identical to upstream/08l)
+    # Diploid-only DESeq2 normalization (matching the primary diploid baseline model)
     ref_cols = [run_to_cnt_col[r] for r in all_runs if r in allowed_runs and run_to_geno[r] in so598_2n_set]
     norm_mask = np.median(cnt_mat[:, ref_cols], axis=1) >= 20
     log_c = np.where(cnt_mat[norm_mask][:, ref_cols] > 0, np.log(np.maximum(cnt_mat[norm_mask][:, ref_cols], 1.0)), np.nan)
@@ -941,7 +950,7 @@ def main() -> None:
     }
     print("  Figure clipping audit:", out["figure_clipping_audit"])
 
-    out_p = RES / "v31_review_revisions.json"
+    out_p = RES / "populus_cnv_fingerprint_and_e2_summary.json"
     out_p.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
     print(f"\n[SAVED] {out_p}")
 

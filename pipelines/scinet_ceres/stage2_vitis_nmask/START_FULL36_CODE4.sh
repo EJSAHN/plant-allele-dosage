@@ -1,10 +1,14 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
+
+SLURM_ACCOUNT="${SLURM_ACCOUNT:-${SBATCH_ACCOUNT:-}}"
+: "${SLURM_ACCOUNT:?Set SLURM_ACCOUNT (or SBATCH_ACCOUNT) before submitting Slurm jobs}"
 
 PROJECT_ROOT="${PROJECT_ROOT:-$PWD/work}"
 CODE3_RUN_ROOT="${CODE3_RUN_ROOT:-${PROJECT_ROOT}/runs/CODE3_CERES_v1.0.2}"
 PKG_NAME="CODE4_CERES_Tempranillo36_Nmask_v1.0.0"
-CODE_DIR="${PROJECT_ROOT}/code/${PKG_NAME}"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CODE_DIR="${CODE_DIR:-${SCRIPT_DIR}}"
 RUN_ROOT="${PROJECT_ROOT}/runs/CODE4_CERES_Nmask_v1.0.0"
 SLURM_LOG_DIR="${RUN_ROOT}/logs/slurm"
 
@@ -24,13 +28,13 @@ source "${CODE_DIR}/scripts/load_tools.sh" --check
 echo ""
 echo "=== Submitting CODE4 Full 36-RNA N-Masked Tempranillo Pipeline (%12 concurrency) ==="
 
-JOB0=$(sbatch --parsable \
+JOB0=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --export=ALL \
   --output="${SLURM_LOG_DIR}/00_prep_nmask_%j.out" \
   --error="${SLURM_LOG_DIR}/00_prep_nmask_%j.err" \
   "${CODE_DIR}/scripts/00_prep_nmask_ref.sh")
 
-JOB1=$(sbatch --parsable \
+JOB1=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --array=1-36%12 \
   --dependency="afterok:${JOB0}" \
   --kill-on-invalid-dep=yes \
@@ -39,7 +43,7 @@ JOB1=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/01_temp36_nmask_%A_%a.err" \
   "${CODE_DIR}/scripts/01_tempranillo36_nmask_array.sh")
 
-JOB2=$(sbatch --parsable \
+JOB2=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --dependency="afterok:${JOB1}" \
   --kill-on-invalid-dep=yes \
   --export=ALL \
@@ -47,7 +51,7 @@ JOB2=$(sbatch --parsable \
   --error="${SLURM_LOG_DIR}/02_nmask_ase_%j.err" \
   "${CODE_DIR}/scripts/02_nmask_ase_and_qc.sh")
 
-JOB3=$(sbatch --parsable \
+JOB3=$(sbatch --parsable --account="${SLURM_ACCOUNT}" \
   --dependency="afterany:${JOB0}:${JOB1}:${JOB2}" \
   --export=ALL,PIPELINE_MODE=full \
   --output="${SLURM_LOG_DIR}/03_collect_full_%j.out" \

@@ -1,0 +1,3 @@
+wgs_tag	run_accession	genotype	s3_url	ena_r1_url	ena_r2_url
+WGS_TT_SRR2895164	SRR2895164	TT	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR2895164/SRR2895164	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR289/004/SRR2895164/SRR2895164_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR289/004/SRR2895164/SRR2895164_2.fastq.gz
+WGS_TB_SRR2895165	SRR2895165	TB	https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR2895165/SRR2895165	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR289/005/SRR2895165/SRR2895165_1.fastq.gz	https://ftp.sra.ebi.ac.uk/vol1/fastq/SRR289/005/SRR2895165/SRR2895165_2.fastq.gz

@@ -42,7 +42,7 @@ def main() -> None:
     ase = pd.read_csv(RES / "tempranillo_ase_gene_model.csv")
     g_meta = pd.read_csv(RES / "garnacha_36samples_resolved_table.csv")
     meta = pd.read_csv(DATA / "meta" / "grape72_samples.tsv", sep="\t")
-    manifest = pd.read_csv(DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz", sep="\t")
+    manifest = pd.read_csv((DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz" if (DATA / "pkg_ref" / "vitis_12x_dna_gene_manifest.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "pipelines" / "scinet_ceres" / "stage1_vitis_standard" / "meta" / "vitis_12x_dna_gene_manifest.tsv.gz"), sep="\t")
 
     # 1. Whole-genome (chr1..19) 1-Mb window TB/TT and GB/GT RNA dosage scan (detect ANY hidden deletions on chr9 or elsewhere)
     print("=== 1. WHOLE-GENOME (CHR 1-19) 1-Mb SLIDING-WINDOW RNA DOSAGE SCAN (med TB/TT < 0.75 or GB/GT < 0.75, n>=8 genes) ===")

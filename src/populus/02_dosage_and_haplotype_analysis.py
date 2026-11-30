@@ -51,7 +51,7 @@ ANN_DIR = PROJ / "data" / "ref_annotations"
 RES = PROJ / "results"
 
 LOW_QC_RUNS = {"SRR12240219"}
-# Objective pre-specified LOTO filter from 08i: all 2n QC-passing runs with self_rank = 1 (n=8)
+# Objective pre-specified LOTO filter from LOTO identity audit: all 2n QC-passing runs with self_rank = 1 (n=8)
 SWAP_2N_RUNS = {
     "SRR12766962",  # GWR_100_150 rep2 (3n swap, matches GWR_100_193)
     "SRR12339879",  # GWR_100_27  rep1 (2n<->2n swap)
@@ -1199,7 +1199,7 @@ def main() -> None:
     # =========================================================================
     print("\n================ 5. E2 PRE-SPECIFIED BIRCHLER GENE BALANCE FUNCTIONAL TEST ================")
     e2_balance = {}
-    pop_ann_path = ANN_DIR / "populus_v4_ensembl_go_desc.tsv.gz"
+    pop_ann_path = (ANN_DIR / "populus_v4_ensembl_go_desc.tsv.gz" if (ANN_DIR / "populus_v4_ensembl_go_desc.tsv.gz").exists() else Path(__file__).resolve().parents[2] / "data" / "ref_annotations" / "populus_v4_ensembl_go_desc.tsv.gz")
     if pop_ann_path.exists():
         pann = pd.read_csv(pop_ann_path, sep="\t", dtype=str).fillna("")
         desc_map = dict(zip(pann["gene_id"], pann["description"].str.lower()))

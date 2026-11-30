@@ -1,7 +1,8 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 set -euo pipefail
 PROJECT_ROOT="${PROJECT_ROOT:-$PWD/work}"
-CODE_DIR="${PROJECT_ROOT}/code/CODE3_CERES_Grape72_WGS_v1.0.2"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CODE_DIR="${CODE_DIR:-${SCRIPT_DIR}}"
 RUN_ROOT="${PROJECT_ROOT}/runs/CODE3_CERES_v1.0.2"
 
 echo "=== 1. Active Slurm Jobs (user: ${USER}) ==="

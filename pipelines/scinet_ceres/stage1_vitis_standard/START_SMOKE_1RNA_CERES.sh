@@ -1,11 +1,15 @@
-#/usr/bin/env bash
+#!/usr/bin/env bash
 #===============================================================================
 # START_SMOKE_1RNA_CERES.sh — 1-RNA Compute-Node Smoke Test (CODE3 v1.0.2)
 #===============================================================================
 set -euo pipefail
 
+SLURM_ACCOUNT="${SLURM_ACCOUNT:-${SBATCH_ACCOUNT:-}}"
+: "${SLURM_ACCOUNT:?Set SLURM_ACCOUNT (or SBATCH_ACCOUNT) before submitting Slurm jobs}"
+
 PROJECT_ROOT="${PROJECT_ROOT:-$PWD/work}"
-CODE_DIR="${PROJECT_ROOT}/code/CODE3_CERES_Grape72_WGS_v1.0.2"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+CODE_DIR="${CODE_DIR:-${SCRIPT_DIR}}"
 RUN_ROOT="${PROJECT_ROOT}/runs/CODE3_CERES_v1.0.2"
 SLURM_LOG_DIR="${RUN_ROOT}/logs/slurm"
 
@@ -31,11 +35,11 @@ source "${CODE_DIR}/scripts/load_tools.sh" --check
 echo ""
 echo "=== Submitting 1-RNA Smoke Test (ERR11156449 = TT1SPV, task_id=59, 15,780,520 pairs) ==="
 
-JOB0=$(sbatch --parsable   --export=ALL,PROJECT_ROOT="${PROJECT_ROOT}",CODE_DIR="${CODE_DIR}",RUN_ROOT="${RUN_ROOT}"   --output="${SLURM_LOG_DIR}/00_prep_ref_%j.out"   --error="${SLURM_LOG_DIR}/00_prep_ref_%j.err"   "${CODE_DIR}/scripts/00_prep_ref.sh")
+JOB0=$(sbatch --parsable --account="${SLURM_ACCOUNT}"   --export=ALL,PROJECT_ROOT="${PROJECT_ROOT}",CODE_DIR="${CODE_DIR}",RUN_ROOT="${RUN_ROOT}"   --output="${SLURM_LOG_DIR}/00_prep_ref_%j.out"   --error="${SLURM_LOG_DIR}/00_prep_ref_%j.err"   "${CODE_DIR}/scripts/00_prep_ref.sh")
 
-JOB1=$(sbatch --parsable   --array=59-59   --dependency="afterok:${JOB0}"   --kill-on-invalid-dep=yes   --export=ALL,PROJECT_ROOT="${PROJECT_ROOT}",CODE_DIR="${CODE_DIR}",RUN_ROOT="${RUN_ROOT}"   --output="${SLURM_LOG_DIR}/01_smoke_rna_%A_%a.out"   --error="${SLURM_LOG_DIR}/01_smoke_rna_%A_%a.err"   "${CODE_DIR}/scripts/01_grape72_array.sh")
+JOB1=$(sbatch --parsable --account="${SLURM_ACCOUNT}"   --array=59-59   --dependency="afterok:${JOB0}"   --kill-on-invalid-dep=yes   --export=ALL,PROJECT_ROOT="${PROJECT_ROOT}",CODE_DIR="${CODE_DIR}",RUN_ROOT="${RUN_ROOT}"   --output="${SLURM_LOG_DIR}/01_smoke_rna_%A_%a.out"   --error="${SLURM_LOG_DIR}/01_smoke_rna_%A_%a.err"   "${CODE_DIR}/scripts/01_grape72_array.sh")
 
-JOB2=$(sbatch --parsable   --dependency="afterany:${JOB0}:${JOB1}"   --export=ALL,PROJECT_ROOT="${PROJECT_ROOT}",CODE_DIR="${CODE_DIR}",RUN_ROOT="${RUN_ROOT}",PIPELINE_MODE=smoke   --output="${SLURM_LOG_DIR}/03_collect_smoke_%j.out"   --error="${SLURM_LOG_DIR}/03_collect_smoke_%j.err"   "${CODE_DIR}/scripts/03_collect_review_zip.sh")
+JOB2=$(sbatch --parsable --account="${SLURM_ACCOUNT}"   --dependency="afterany:${JOB0}:${JOB1}"   --export=ALL,PROJECT_ROOT="${PROJECT_ROOT}",CODE_DIR="${CODE_DIR}",RUN_ROOT="${RUN_ROOT}",PIPELINE_MODE=smoke   --output="${SLURM_LOG_DIR}/03_collect_smoke_%j.out"   --error="${SLURM_LOG_DIR}/03_collect_smoke_%j.err"   "${CODE_DIR}/scripts/03_collect_review_zip.sh")
 
 cat > "${RUN_ROOT}/submitted_smoke_jobs.txt" <<EOF
 SUBMITTED_UTC=$(date -u +%Y-%m-%dT%H:%M:%SZ)

@@ -183,28 +183,49 @@ def main() -> None:
     print("  CODE3 phased SNPs:", s3[s3["gene_id"] == gid870][["pos", "rem_dir", "tt_rna_rem", "tt_rna_lost", "tb_rna_rem", "tb_rna_lost"]].to_dict("records"))
     print("  CODE4 phased SNPs:", s4[s4["gene_id"] == gid870][["pos", "rem_dir", "tt_rna_rem", "tt_rna_lost", "tb_rna_rem", "tb_rna_lost"]].to_dict("records"))
 
-    # 6. Fetch curated Ensembl Plants annotations for ALL 126 WGS-confirmed hemizygous genes
-    print("\n=== 5. FETCHING CURATED ENSEMBL PLANTS ANNOTATIONS FOR ALL 126 HEMIZYGOUS GENES ===")
-    ann = fetch_ensembl_plants_annotations(hemi126["gene_id"].tolist())
-    print(f"  Retrieved annotations for {len(ann)}/{len(hemi126)} genes from Ensembl Plants REST.")
-    hemi126["display_name"] = hemi126["gene_id"].map(lambda g: ann.get(g, {}).get("display_name", ""))
-    hemi126["ensembl_description"] = hemi126["gene_id"].map(lambda g: ann.get(g, {}).get("description", ""))
+    # 6. Annotate ALL 126 WGS-confirmed hemizygous genes using frozen Ensembl Plants release 52 lookup
+    print("\n=== 5. ANNOTATING ALL 126 HEMIZYGOUS GENES (ENSEMBL PLANTS RELEASE 52) ===")
+    repo_root = Path(__file__).resolve().parents[2]
+    ens52_candidates = [
+        PROJ / "data" / "ref_annotations" / "vitis_12x_ensembl52_gene_annotations.tsv.gz",
+        repo_root / "data" / "ref_annotations" / "vitis_12x_ensembl52_gene_annotations.tsv.gz",
+    ]
+    ens52_p = next((p for p in ens52_candidates if p.exists() and p.stat().st_size > 1000), None)
+    if ens52_p is not None:
+        ens52_df = pd.read_csv(ens52_p, sep="\t", dtype=str).fillna("")
+        sym_map = dict(zip(ens52_df["gene_id"], ens52_df["gene_symbol"]))
+        desc52_map = dict(zip(ens52_df["gene_id"], ens52_df["ensembl52_description"]))
+        uni_map = dict(zip(ens52_df["gene_id"], ens52_df["uniprot_xref"]))
+        hemi126["display_name"] = hemi126["gene_id"].map(lambda g: sym_map.get(g, ""))
+        hemi126["ensembl_description"] = hemi126["gene_id"].map(lambda g: desc52_map.get(g, ""))
+        print(f"  Loaded frozen Ensembl Plants release 52 lookup ({ens52_p.name}) for {len(hemi126)} hemizygous genes.")
+    else:
+        ann = fetch_ensembl_plants_annotations(hemi126["gene_id"].tolist())
+        print(f"  Retrieved annotations for {len(ann)}/{len(hemi126)} genes from Ensembl Plants REST.")
+        sym_map = {g: a.get("display_name", "") for g, a in ann.items()}
+        desc52_map = {g: a.get("description", "") for g, a in ann.items()}
+        uni_map = {}
+        hemi126["display_name"] = hemi126["gene_id"].map(lambda g: sym_map.get(g, ""))
+        hemi126["ensembl_description"] = hemi126["gene_id"].map(lambda g: desc52_map.get(g, ""))
 
-    # Merge CODE4 ASE model + Garnacha ratio onto master 126-gene table
+    # Merge CODE4 ASE model + Garnacha ratio + Ensembl Plants 52 columns onto master 126-gene table
     master = hemi126.merge(
         gm4[["gene_id", "n_snps", "tt_ase_dp", "f_rem_TT", "cis_comp_C", "f_rem_TT_flesh", "ratio_flesh", "f_rem_TT_skin", "ratio_skin"]],
         on="gene_id", how="left",
     )
     master["garn_GB_GT_clean"] = garn_ratio.reindex(master["gene_id"]).to_numpy()
     master["garn_skin_VPM_GB_GT"] = garn_sk_vpm.reindex(master["gene_id"]).to_numpy()
+    master["gene_symbol"] = master["gene_id"].map(lambda g: sym_map.get(g, ""))
+    master["ensembl52_description"] = master["gene_id"].map(lambda g: desc52_map.get(g, ""))
+    master["uniprot_xref"] = master["gene_id"].map(lambda g: uni_map.get(g, ""))
     master.to_csv(RES / "tempranillo_126_hemizygous_master_annotated.csv", index=False)
 
     # Export official six-context N-masked dosage table (tempranillo_code4_context6_official.csv)
     g_qc72 = pd.read_csv(RES / "sample_qc_and_garnacha_diagnostics.csv")
     g_qc72["resolved_geno"] = g_qc72["geno_from_fastq"].fillna(g_qc72["geno_from_title"]).astype(str)
     temp_meta = g_qc72[g_qc72["cultivar"] == "Tempranillo"].copy()
-    hemi_126_ids = set(master["gene_id"])
-    ctrl_ids = set(dosage.loc[dosage["cn_class"] == "WGS_confirmed_diploid_ctrl", "gene_id"])
+    hemi_126_ids = sorted(set(master["gene_id"]))
+    ctrl_ids = sorted(set(dosage.loc[dosage["cn_class"] == "WGS_confirmed_diploid_ctrl", "gene_id"]))
     rng_ctx = np.random.default_rng(2026)
     ctx_rows = []
     for tissue in ["Flesh", "Skin"]:
@@ -259,9 +280,7 @@ def main() -> None:
             r = sub.iloc[0]
             print(f"    {gid} ({r['hemi_segment']:10s}) | TT={r['TT_mean_c4']:7.1f} | f_rem={r['f_rem_TT'] if pd.notna(r['f_rem_TT']) else -1:5.3f} | TB/TT={r['ratio_c4']:5.3f} | C_g={r['cis_comp_C'] if pd.notna(r['cis_comp_C']) else -1:5.3f} | Garn={r['garn_GB_GT_clean'] if pd.notna(r['garn_GB_GT_clean']) else -1:5.3f} | {r['display_name']} :: {r['ensembl_description']}")
         else:
-            # Fetch directly if not in 126
-            a = fetch_ensembl_plants_annotations([gid]).get(gid, {})
-            print(f"    {gid} (not in n=126 expr) | {a.get('display_name','')} :: {a.get('description','')}")
+            print(f"    {gid} (not in n=126 expr) | {sym_map.get(gid, '')} :: {desc52_map.get(gid, '')}")
 
     print(f"\nSaved {RES / 'tempranillo_126_hemizygous_master_annotated.csv'}")
 
