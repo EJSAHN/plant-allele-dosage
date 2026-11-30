@@ -1,7 +1,7 @@
 # Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in *Vitis* and *Populus*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24689578.svg)](https://doi.org/10.5281/zenodo.24689578)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24694517.svg)](https://doi.org/10.5281/zenodo.24694517)
 
 Analysis code, upstream SCINet Ceres Slurm pipelines, frozen reference functional annotation tables, summary verification tables, and automated unit tests accompanying the Research Article:
 
@@ -142,7 +142,7 @@ export PLANT_ALLELE_DOSAGE_DIR=/path/to/plant-allele-dosage
 
 ## Citation
 
-If you use this code or analysis framework, please cite our manuscript and the archival Zenodo release ([DOI: 10.5281/zenodo.24689578](https://doi.org/10.5281/zenodo.24689578); see [CITATION.cff](CITATION.cff)).
+If you use this code or analysis framework, please cite our manuscript and the archival Zenodo release ([DOI: 10.5281/zenodo.24694517](https://doi.org/10.5281/zenodo.24694517); see [CITATION.cff](CITATION.cff)).
 
 ## License
 
