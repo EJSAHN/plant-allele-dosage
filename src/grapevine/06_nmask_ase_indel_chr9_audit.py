@@ -1,6 +1,6 @@
 """Vitis N-masked alignment verification (N-mask vs. standard reference, +/-100 bp INDEL filtering, Chr9 WGS audit).
 
-Rigorous verification checks for The Plant Cell:
+Verification checks:
   1. Re-normalize CODE4 N-masked 36 Tempranillo counts and confirm dosage invariance vs CODE3.
   2. Audit diploid-control reference-mapping bias across 3 tiers:
        (a) CODE3 Standard Reference

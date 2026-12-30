@@ -1,11 +1,10 @@
-# Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in *Vitis* and *Populus*
+# Baseline allelic expression predicts transcript responses to gene dosage changes in *Vitis* and *Populus*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24694517.svg)](https://doi.org/10.5281/zenodo.24694517)
 
 Analysis code, upstream SCINet Ceres Slurm pipelines, frozen reference functional annotation tables, summary verification tables, and automated unit tests accompanying the Research Article:
 
-> **Pre-existing allelic expression predicts transcript responses to deletions, trisomies, and triploids in *Vitis* and *Populus***  
+> **Baseline allelic expression predicts transcript responses to gene dosage changes in *Vitis* and *Populus***  
 > Ezekiel Ahn, Insuck Baek, Sunchung Park, Moon S. Kim, and Lyndel W. Meinhardt  
 > *Agricultural Research Service, United States Department of Agriculture (USDA-ARS), Beltsville, MD 20705, USA*
 
@@ -13,7 +12,7 @@ Analysis code, upstream SCINet Ceres Slurm pipelines, frozen reference functiona
 
 ## Overview
 
-Across *Vitis vinifera* somatic deletions (8.99 Mb; 126 WGS-confirmed hemizygous genes) and 100 gamma-irradiated *Populus deltoides* × *P. nigra* F₁ trees (128 WGS-confirmed segmental CNVs plus 11 confirmed triploids; 300 RNA-seq libraries), this repository provides:
+Across *Vitis vinifera* somatic deletions on Chromosomes 2 and 5 (126 WGS-confirmed hemizygous genes) and 100 *Populus deltoides* × *P. nigra* F₁ trees derived from gamma-irradiated *P. nigra* pollen (128 WGS-confirmed segmental CNVs plus 11 confirmed triploids; 300 RNA-seq libraries), this repository provides:
 
 1. **Upstream HPC Alignment, N-Masking, and Phasing Pipelines (`pipelines/scinet_ceres/`)** — Complete 4-stage Slurm workflows (`stage1_vitis_standard`, `stage2_vitis_nmask`, `stage3_populus_nmask`, `stage4_populus_phasing`) with bundled sample/gene manifests (`meta/`) and SHA-256-verified Ensembl Plants reference downloads.
 2. **Core Phasing & CNV Algorithms (`src/phasing/`)** — Zero-leakage LOTO-EM 4-haplotype phasing (`phase_fullsib_haplotypes.py`), 2-pass diploid-anchored N-masked WGS CNV calling (`aggregate_nmask_wgs_cnv.py`), and parental pseudo-testcross SNP extraction (`extract_testcross_snps.py`).
@@ -103,7 +102,9 @@ export PLANT_ALLELE_DOSAGE_DIR=/path/to/plant-allele-dosage
 | *Populus* 04 | `src/populus/04_cnv_fingerprint_and_e2_pertree.py` | `results/v31_e2_per_tree_88diploids.csv`, `results/v31_vitis_eiv54_inputs.csv`, `results/populus_cnv_fingerprint_and_e2_summary.json` |
 | *Populus* 05 | `src/populus/05_e2_hc3_and_loo_sensitivity.py` | `results/v32_e2_full_sensitivity_table.csv`, `results/v32_review_revisions.json` |
 | *Populus* 06 | `src/populus/06_tree_level_tests_and_ramet_sensitivity.py` | `results/v33_tree_level_endpoints.csv`, `results/v33_ramet_sensitivity_summary.csv`, `results/v33_triploid_binned_curves.csv`, `results/v33_cnv_fingerprint_audit_300runs.csv`, `results/v33_review_revisions.json` |
+| *Populus* 07 | `src/populus/07_reclassification_and_cross_dosage_validation.py` | `results/v40_reclassification_validation_stats.json`, `results/v40_reclassification_summary.csv`, `results/v40_paired_2783_by_chrom.csv`, `results/v40_reclassification_per_tree52.csv`, `results/v41_paired_2763_cn3_eval.csv`, `results/v41_disjoint_splits_25.csv`, `results/v41_whole_tree_bootstrap_500.csv` |
 | Figures | `src/figures/generate_publication_figures.py` | Publication figures (Figures 1–5 and Supplemental Figures S1–S4) |
+| Figure S5 | `src/figures/generate_figure_s5_reclassification.py` | Supplemental Figure S5 (deletion candidate turnover, cross-dosage CN=3 validation, disjoint-tree & whole-tree resampling checks, and 13/13 chromosome opposite rank correlations) |
 
 ---
 
@@ -131,8 +132,8 @@ export PLANT_ALLELE_DOSAGE_DIR=/path/to/plant-allele-dosage
 │   ├── verify_summary_tables.py             # Standalone verification of all summary statistics
 │   ├── phasing/                             # Core Populus 4-haplotype phasing & CNV algorithms
 │   ├── grapevine/                           # Vitis downstream scripts (01–09)
-│   ├── populus/                             # Populus downstream scripts (00–06)
-│   └── figures/                             # Publication figure generator
+│   ├── populus/                             # Populus downstream scripts (00–07)
+│   └── figures/                             # Publication figure generators (Figs 1–5, S1–S5)
 └── tests/
     ├── test_triploid_ploidy_and_phasing.py  # Triploid synthetic ground-truth validation
     └── test_phasing_and_cnv_suite.py        # End-to-end phasing & CNV unit test suite
@@ -142,7 +143,7 @@ export PLANT_ALLELE_DOSAGE_DIR=/path/to/plant-allele-dosage
 
 ## Citation
 
-If you use this code or analysis framework, please cite our manuscript and the archival Zenodo release ([DOI: 10.5281/zenodo.24694517](https://doi.org/10.5281/zenodo.24694517); see [CITATION.cff](CITATION.cff)).
+If you use this code or analysis framework, please cite our manuscript and the archival Zenodo release (previous release v1.0.1 [DOI: 10.5281/zenodo.24694517](https://doi.org/10.5281/zenodo.24694517); v1.1.0 Zenodo DOI to be minted upon release; see [CITATION.cff](CITATION.cff)).
 
 ## License
 

@@ -1,0 +1,478 @@
+{
+  "vitis_54_screens": {
+    "directional_partial": {
+      "n": 54,
+      "fixed_n": 30,
+      "allele_n": 29,
+      "both_n": 23,
+      "fixed_only_n": 7,
+      "allele_only_n": 6,
+      "neither_n": 18,
+      "reclassified_n": 13,
+      "reclassified_pct": 24.07,
+      "dropped_of_fixed_pct": 23.33,
+      "dropped_of_fixed_pct_1dp": 23.3,
+      "gained_of_allele_pct": 20.69,
+      "jaccard": 0.6389,
+      "s8_in_fixed_only": true
+    },
+    "ge_120x": {
+      "n": 54,
+      "fixed_n": 11,
+      "allele_n": 3,
+      "both_n": 2,
+      "fixed_only_n": 9,
+      "allele_only_n": 1,
+      "neither_n": 42,
+      "reclassified_n": 10,
+      "reclassified_pct": 18.52,
+      "dropped_of_fixed_pct": 81.82,
+      "dropped_of_fixed_pct_1dp": 81.8,
+      "gained_of_allele_pct": 33.33,
+      "jaccard": 0.1667,
+      "s8_in_fixed_only": true
+    },
+    "ge_125x": {
+      "n": 54,
+      "fixed_n": 8,
+      "allele_n": 2,
+      "both_n": 1,
+      "fixed_only_n": 7,
+      "allele_only_n": 1,
+      "neither_n": 45,
+      "reclassified_n": 8,
+      "reclassified_pct": 14.81,
+      "dropped_of_fixed_pct": 87.5,
+      "dropped_of_fixed_pct_1dp": 87.5,
+      "gained_of_allele_pct": 50.0,
+      "jaccard": 0.1111,
+      "s8_in_fixed_only": true
+    },
+    "ge_140x": {
+      "n": 54,
+      "fixed_n": 6,
+      "allele_n": 0,
+      "both_n": 0,
+      "fixed_only_n": 6,
+      "allele_only_n": 0,
+      "neither_n": 48,
+      "reclassified_n": 6,
+      "reclassified_pct": 11.11,
+      "dropped_of_fixed_pct": 100.0,
+      "dropped_of_fixed_pct_1dp": 100.0,
+      "gained_of_allele_pct": null,
+      "jaccard": 0.0,
+      "s8_in_fixed_only": false
+    }
+  },
+  "vitis_54_margins": {
+    "margin_0.025": {
+      "reclassified_n": 5,
+      "pct_of_54": 9.26
+    },
+    "margin_0.05": {
+      "reclassified_n": 3,
+      "pct_of_54": 5.56
+    }
+  },
+  "populus_s1h_8211_screens": {
+    "directional_partial": {
+      "n": 8211,
+      "fixed_n": 4321,
+      "allele_n": 4287,
+      "both_n": 3435,
+      "fixed_only_n": 886,
+      "allele_only_n": 852,
+      "neither_n": 3038,
+      "reclassified_n": 1738,
+      "reclassified_pct": 21.17,
+      "dropped_of_fixed_pct": 20.5,
+      "dropped_of_fixed_pct_1dp": 20.5,
+      "gained_of_allele_pct": 19.87,
+      "jaccard": 0.664
+    },
+    "ge_120x": {
+      "n": 8211,
+      "fixed_n": 2209,
+      "allele_n": 1941,
+      "both_n": 1419,
+      "fixed_only_n": 790,
+      "allele_only_n": 522,
+      "neither_n": 5480,
+      "reclassified_n": 1312,
+      "reclassified_pct": 15.98,
+      "dropped_of_fixed_pct": 35.76,
+      "dropped_of_fixed_pct_1dp": 35.8,
+      "gained_of_allele_pct": 26.89,
+      "jaccard": 0.5196
+    },
+    "ge_125x": {
+      "n": 8211,
+      "fixed_n": 1828,
+      "allele_n": 1554,
+      "both_n": 1105,
+      "fixed_only_n": 723,
+      "allele_only_n": 449,
+      "neither_n": 5934,
+      "reclassified_n": 1172,
+      "reclassified_pct": 14.27,
+      "dropped_of_fixed_pct": 39.55,
+      "dropped_of_fixed_pct_1dp": 39.6,
+      "gained_of_allele_pct": 28.89,
+      "jaccard": 0.4853
+    },
+    "ge_140x": {
+      "n": 8211,
+      "fixed_n": 1032,
+      "allele_n": 838,
+      "both_n": 568,
+      "fixed_only_n": 464,
+      "allele_only_n": 270,
+      "neither_n": 6909,
+      "reclassified_n": 734,
+      "reclassified_pct": 8.94,
+      "dropped_of_fixed_pct": 44.96,
+      "dropped_of_fixed_pct_1dp": 45.0,
+      "gained_of_allele_pct": 32.22,
+      "jaccard": 0.4363
+    }
+  },
+  "populus_s1h_8211_margins": {
+    "margin_0.025": {
+      "reclassified_n": 696,
+      "pct_of_8211": 8.48,
+      "fixed_only_n": 355,
+      "allele_only_n": 341
+    },
+    "margin_0.05": {
+      "reclassified_n": 274,
+      "pct_of_8211": 3.34,
+      "fixed_only_n": 151,
+      "allele_only_n": 123
+    }
+  },
+  "populus_per_tree52_screens": {
+    "directional_partial": {
+      "n_trees": 52,
+      "median_reclass_pct": 18.63,
+      "iqr_reclass_pct": [
+        17.03,
+        22.77
+      ],
+      "min_max_reclass_pct": [
+        11.02,
+        34.72
+      ],
+      "median_drop_of_fixed_pct": 19.45,
+      "iqr_drop_of_fixed_pct": [
+        16.21,
+        24.11
+      ],
+      "median_jaccard": 0.6943
+    },
+    "ge_120x": {
+      "n_trees": 52,
+      "median_reclass_pct": 15.03,
+      "iqr_reclass_pct": [
+        12.13,
+        16.69
+      ],
+      "min_max_reclass_pct": [
+        4.41,
+        19.49
+      ],
+      "median_drop_of_fixed_pct": 34.48,
+      "iqr_drop_of_fixed_pct": [
+        26.37,
+        39.96
+      ],
+      "median_jaccard": 0.5394
+    },
+    "ge_125x": {
+      "n_trees": 52,
+      "median_reclass_pct": 13.16,
+      "iqr_reclass_pct": [
+        11.89,
+        15.1
+      ],
+      "min_max_reclass_pct": [
+        4.41,
+        21.19
+      ],
+      "median_drop_of_fixed_pct": 38.6,
+      "iqr_drop_of_fixed_pct": [
+        30.42,
+        45.62
+      ],
+      "median_jaccard": 0.5029
+    },
+    "ge_140x": {
+      "n_trees": 52,
+      "median_reclass_pct": 8.62,
+      "iqr_reclass_pct": [
+        7.21,
+        10.32
+      ],
+      "min_max_reclass_pct": [
+        0.0,
+        23.91
+      ],
+      "median_drop_of_fixed_pct": 47.28,
+      "iqr_drop_of_fixed_pct": [
+        32.78,
+        56.47
+      ],
+      "median_jaccard": 0.4128
+    }
+  },
+  "paired_2783_chrom_consistency": {
+    "n_chroms": 13,
+    "n_pos_del": 13,
+    "n_neg_ins": 13,
+    "loco_rho_del_range": [
+      0.5001,
+      0.5306
+    ],
+    "loco_rho_ins_range": [
+      -0.2039,
+      -0.1762
+    ]
+  },
+  "gene_level_paired_cn3_eval": {
+    "all_paired_ase": {
+      "n": 2763,
+      "maternal_frac_mae_fixed": 0.07899,
+      "maternal_frac_mae_allelic": 0.04551,
+      "maternal_frac_mae_red_pct": 42.39,
+      "maternal_frac_closer_n": 1912,
+      "maternal_frac_closer_pct": 69.2,
+      "total_rna_mae_fixed": 0.33074,
+      "total_rna_mae_allelic": 0.32452,
+      "total_rna_mae_red_pct": 1.88
+    },
+    "reclassified_ase": {
+      "n": 561,
+      "maternal_frac_mae_fixed": 0.10406,
+      "maternal_frac_mae_allelic": 0.04317,
+      "maternal_frac_mae_red_pct": 58.52,
+      "maternal_frac_closer_n": 447,
+      "maternal_frac_closer_pct": 79.68,
+      "total_rna_mae_fixed": 0.3041,
+      "total_rna_mae_allelic": 0.30222,
+      "total_rna_mae_red_pct": 0.62
+    }
+  },
+  "tree_equal_weighted_cn3_eval": {
+    "all_paired_cn3_ge": {
+      "n_trees_ge5": 23,
+      "f_red_pos_trees": 23,
+      "f_red_tree_median_pct": 41.72,
+      "f_red_tree_iqr_pct": [
+        38.4,
+        47.2
+      ],
+      "r_red_tree_median_pct": 1.63,
+      "r_red_tree_iqr_pct": [
+        -0.07,
+        3.39
+      ]
+    },
+    "reclass_paired_cn3_ge": {
+      "n_trees_ge5": 20,
+      "f_red_pos_trees": 20,
+      "f_red_tree_median_pct": 56.34,
+      "f_red_tree_iqr_pct": [
+        48.5,
+        61.07
+      ],
+      "r_red_tree_median_pct": -1.29,
+      "r_red_tree_iqr_pct": [
+        -8.09,
+        4.43
+      ]
+    }
+  },
+  "disjoint_44v44_diploid_ref_splits_25": {
+    "n_splits": 25,
+    "mean_cn1_genes": 8208.9,
+    "mean_cn1_reclass_pct": 20.93,
+    "sd_cn1_reclass_pct": 0.23,
+    "gene_all_n_mean": 2762.0,
+    "gene_all_f_mae_red_mean_pct": 42.03,
+    "gene_all_f_mae_red_sd_pct": 0.26,
+    "gene_all_r_mae_red_mean_pct": 1.76,
+    "gene_reclass_n_mean": 568.3,
+    "gene_reclass_f_mae_red_mean_pct": 57.08,
+    "gene_reclass_f_mae_red_sd_pct": 1.03,
+    "gene_reclass_r_mae_red_mean_pct": 1.37,
+    "tree_all_n_mean": 23.0,
+    "tree_all_med_f_mae_red_mean_pct": 41.15,
+    "tree_reclass_med_f_mae_red_mean_pct": 54.87
+  },
+  "disjoint_variant_trees_excl_overlap_25": {
+    "n_overlap_trees_excluded": 21,
+    "n_cn1_only_trees": 31,
+    "n_cn3_only_trees": 12,
+    "n_splits": 25,
+    "mean_cn1_genes": 6424.1,
+    "mean_cn1_reclass_pct": 19.52,
+    "sd_cn1_reclass_pct": 0.23,
+    "gene_all_n_mean": 497.0,
+    "gene_all_f_mae_red_mean_pct": 44.06,
+    "gene_all_f_mae_red_sd_pct": 0.85,
+    "gene_all_r_mae_red_mean_pct": 3.11,
+    "gene_reclass_n_mean": 110.1,
+    "gene_reclass_f_mae_red_mean_pct": 57.41,
+    "gene_reclass_f_mae_red_sd_pct": 1.99,
+    "gene_reclass_r_mae_red_mean_pct": -0.74,
+    "tree_all_n_mean": 7.0,
+    "tree_all_med_f_mae_red_mean_pct": 47.06,
+    "tree_reclass_med_f_mae_red_mean_pct": 55.24
+  },
+  "disjoint_variant_trees_split_overlap_25": {
+    "n_overlap_trees_split_disjoint": 21,
+    "n_splits": 25,
+    "mean_cn1_genes": 7399.3,
+    "mean_cn1_reclass_pct": 20.2,
+    "sd_cn1_reclass_pct": 0.31,
+    "gene_all_n_mean": 1471.8,
+    "gene_all_f_mae_red_mean_pct": 41.97,
+    "gene_all_f_mae_red_sd_pct": 1.62,
+    "gene_all_r_mae_red_mean_pct": 2.09,
+    "gene_reclass_n_mean": 298.4,
+    "gene_reclass_f_mae_red_mean_pct": 56.97,
+    "gene_reclass_f_mae_red_sd_pct": 3.28,
+    "gene_reclass_r_mae_red_mean_pct": 1.26,
+    "tree_all_n_mean": 14.7,
+    "tree_all_med_f_mae_red_mean_pct": 43.08,
+    "tree_reclass_med_f_mae_red_mean_pct": 55.13
+  },
+  "whole_tree_cluster_bootstrap_500": {
+    "recl_dir_pct": {
+      "n_valid": 500,
+      "median": 19.24,
+      "ci95": [
+        17.71,
+        20.71
+      ]
+    },
+    "drop_dir_of_fixed_pct": {
+      "n_valid": 500,
+      "median": 18.96,
+      "ci95": [
+        17.36,
+        20.54
+      ]
+    },
+    "recl_120_pct": {
+      "n_valid": 500,
+      "median": 15.41,
+      "ci95": [
+        14.36,
+        16.44
+      ]
+    },
+    "drop_120_of_fixed_pct": {
+      "n_valid": 500,
+      "median": 32.21,
+      "ci95": [
+        28.09,
+        36.61
+      ]
+    },
+    "cn3_all_f_red_pct": {
+      "n_valid": 500,
+      "median": 40.42,
+      "ci95": [
+        35.65,
+        44.69
+      ]
+    },
+    "cn3_all_r_red_pct": {
+      "n_valid": 500,
+      "median": 1.8,
+      "ci95": [
+        0.82,
+        3.51
+      ]
+    },
+    "cn3_recl_f_red_pct": {
+      "n_valid": 500,
+      "median": 54.9,
+      "ci95": [
+        47.91,
+        60.12
+      ]
+    },
+    "cn3_recl_r_red_pct": {
+      "n_valid": 500,
+      "median": 2.42,
+      "ci95": [
+        -1.8,
+        6.92
+      ]
+    }
+  },
+  "segment_size_min_genes_sensitivity": {
+    "CN1": [
+      {
+        "min_genes": 0,
+        "n_events": 82,
+        "n_trees": 52,
+        "rho": 0.2939,
+        "p": 0.007358058361712845
+      },
+      {
+        "min_genes": 15,
+        "n_events": 78,
+        "n_trees": 52,
+        "rho": 0.3598,
+        "p": 0.0012147828035919271
+      },
+      {
+        "min_genes": 50,
+        "n_events": 59,
+        "n_trees": 44,
+        "rho": 0.1933,
+        "p": 0.14236062306133287
+      },
+      {
+        "min_genes": 100,
+        "n_events": 44,
+        "n_trees": 34,
+        "rho": -0.1021,
+        "p": 0.5096781481909523
+      }
+    ],
+    "CN3": [
+      {
+        "min_genes": 0,
+        "n_events": 45,
+        "n_trees": 33,
+        "rho": -0.1567,
+        "p": 0.3040685585634078
+      },
+      {
+        "min_genes": 15,
+        "n_events": 42,
+        "n_trees": 30,
+        "rho": -0.1133,
+        "p": 0.4749607450799821
+      },
+      {
+        "min_genes": 50,
+        "n_events": 40,
+        "n_trees": 28,
+        "rho": -0.0904,
+        "p": 0.579009397974122
+      },
+      {
+        "min_genes": 100,
+        "n_events": 32,
+        "n_trees": 25,
+        "rho": 0.1563,
+        "p": 0.39299173948289357
+      }
+    ]
+  }
+}

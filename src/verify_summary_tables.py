@@ -193,8 +193,25 @@ def verify_ramet_parity(ram_df: pd.DataFrame, canon: dict | None = None, verbose
 
 def main() -> None:
     verif = resolve_verif_dir()
-    canon_p = verif / "v33_canonical_stats.json"
-    canon = json.loads(canon_p.read_text(encoding="utf-8")) if canon_p.exists() else None
+    required_files = [
+        "v33_canonical_stats.json",
+        "v31_vitis_eiv54_inputs.csv",
+        "v31_e2_per_tree_88diploids.csv",
+        "v33_tree_level_endpoints.csv",
+        "v33_ramet_sensitivity_summary.csv",
+        "v40_reclassification_validation_stats.json",
+        "v40_reclassification_summary.csv",
+        "v40_paired_2783_by_chrom.csv",
+        "v40_reclassification_per_tree52.csv",
+        "v41_paired_2763_cn3_eval.csv",
+        "v41_disjoint_splits_25.csv",
+        "v41_whole_tree_bootstrap_500.csv",
+    ]
+    missing = [fn for fn in required_files if not (verif / fn).exists()]
+    if missing:
+        raise FileNotFoundError(f"Missing required verification table(s) in {verif}: {missing}")
+
+    canon = json.loads((verif / "v33_canonical_stats.json").read_text(encoding="utf-8"))
 
     # 1. Grapevine 54-gene EIV verification
     print("=== 1. INDEPENDENT RECOMPUTATION: GRAPEVINE 54-GENE YORK & SIMEX EIV ===")
@@ -300,6 +317,106 @@ def main() -> None:
     ram_df = pd.read_csv(verif / "v33_ramet_sensitivity_summary.csv")
     verify_ramet_parity(ram_df, canon=canon, verbose=True)
     print("  [PASS] primary_run_equal_256 reproduces 100% of primary counts, medians & E2 HC3 P-values!")
+
+    # 5. Independent recomputation of reclassification screens, 2,763/561 CN=3 paired MAE,
+    #    75 disjoint splits, 500 whole-tree resamples, 13/13 chromosomes, and 52 trees
+    print("\n=== 5. INDEPENDENT RECOMPUTATION: RECLASSIFICATION, 13/13 CHROMS & CROSS-DOSAGE CN=3 ===")
+    v40_raw = (verif / "v40_reclassification_validation_stats.json").read_text(encoding="utf-8")
+    v40 = json.loads(v40_raw, parse_constant=lambda c: (_ for _ in ()).throw(ValueError(f"Non-standard JSON constant: {c}")))
+    assert v40["vitis_54_screens"]["ge_140x"]["gained_of_allele_pct"] is None, "Vitis 1.40x gained_of_allele_pct must be null"
+
+    scr_df = pd.read_csv(verif / "v40_reclassification_summary.csv")
+    chr_df = pd.read_csv(verif / "v40_paired_2783_by_chrom.csv")
+    t52_df = pd.read_csv(verif / "v40_reclassification_per_tree52.csv")
+    p2763_df = pd.read_csv(verif / "v41_paired_2763_cn3_eval.csv")
+    spl_df = pd.read_csv(verif / "v41_disjoint_splits_25.csv")
+    boot_df = pd.read_csv(verif / "v41_whole_tree_bootstrap_500.csv")
+
+    # 5a. Exact integer recomputation of candidate-screen turnover & dropout percentages
+    scope_map = {"Vitis (n=54)": "vitis_54_screens", "Populus S1H (n=8,211)": "populus_s1h_8211_screens"}
+    for _, row in scr_df.iterrows():
+        jblock = v40[scope_map[row["species_scope"]]][row["cutoff"]]
+        n_tot = int(row["n"])
+        fx_n = int(row["fixed_n"])
+        fx_only = int(row["fixed_only_n"])
+        al_only = int(row["allele_only_n"])
+        recl_n = int(row["reclassified_n"])
+        assert fx_only + al_only == recl_n == int(jblock["reclassified_n"])
+        recl_pct_calc = 100.0 * recl_n / n_tot
+        drop_pct_calc = 100.0 * fx_only / fx_n
+        assert abs(recl_pct_calc - float(jblock["reclassified_pct"])) < 0.02
+        assert abs(drop_pct_calc - float(jblock["dropped_of_fixed_pct"])) < 0.02
+    assert abs(float(v40["populus_s1h_8211_screens"]["ge_125x"]["dropped_of_fixed_pct_1dp"]) - 39.6) < 1e-6
+
+    # 5b. Independent recomputation of primary 2,763 / 561 CN=3 paired MAE reductions from gene CSV
+    assert len(p2763_df) == 2763, f"Expected 2763 paired CN=3 genes, got {len(p2763_df)}"
+    recl_mask = p2763_df["reclass"].astype(bool)
+    recl120_mask = p2763_df["reclass_120"].astype(bool)
+    assert int(recl_mask.sum()) == 561, f"Expected 561 directional reclassified genes, got {int(recl_mask.sum())}"
+    assert int((recl_mask & recl120_mask).sum()) == 90, "Expected 90 overlap between directional and >=1.20x switches"
+    for label, sub, jkey in [
+        ("all_paired_ase", p2763_df, "all_paired_ase"),
+        ("reclassified_ase", p2763_df[recl_mask], "reclassified_ase"),
+    ]:
+        ref_j = v40["gene_level_paired_cn3_eval"][jkey]
+        assert len(sub) == int(ref_j["n"])
+        ef_fix = np.abs(sub["cn3_obs_f_delt"].to_numpy() - 1.0 / 3.0)
+        ef_all = np.abs(sub["cn3_obs_f_delt"].to_numpy() - sub["pred_f_cn3"].to_numpy())
+        er_fix = np.abs(sub["R_ins"].to_numpy() - 1.5)
+        er_all = np.abs(sub["R_ins"].to_numpy() - (2.0 - sub["f_all"].to_numpy()))
+        f_red = 100.0 * (float(np.mean(ef_fix)) - float(np.mean(ef_all))) / float(np.mean(ef_fix))
+        r_red = 100.0 * (float(np.mean(er_fix)) - float(np.mean(er_all))) / float(np.mean(er_fix))
+        closer_n = int(np.sum(ef_all < ef_fix))
+        assert abs(f_red - float(ref_j["maternal_frac_mae_red_pct"])) < 0.02, f"{label} f_red {f_red:.4f} != {ref_j['maternal_frac_mae_red_pct']}"
+        assert abs(r_red - float(ref_j["total_rna_mae_red_pct"])) < 0.02, f"{label} r_red {r_red:.4f} != {ref_j['total_rna_mae_red_pct']}"
+        assert closer_n == int(ref_j["maternal_frac_closer_n"]), f"{label} closer_n {closer_n} != {ref_j['maternal_frac_closer_n']}"
+
+    # 5c. Independent recomputation of all 75 split rows across the 3 split designs
+    assert len(spl_df) == 75, f"Expected 75 split rows, got {len(spl_df)}"
+    for dname, jkey in [
+        ("panel_split_44v44", "disjoint_44v44_diploid_ref_splits_25"),
+        ("carrier_excl_21", "disjoint_variant_trees_excl_overlap_25"),
+        ("carrier_split_10_11", "disjoint_variant_trees_split_overlap_25"),
+    ]:
+        sub = spl_df[spl_df["design"] == dname]
+        assert len(sub) == 25, f"{dname}: expected 25 rows, got {len(sub)}"
+        rj = v40[jkey]
+        assert abs(float(sub["gene_all_n"].mean()) - float(rj["gene_all_n_mean"])) < 0.15
+        assert abs(float(sub["gene_all_f_mae_red_pct"].mean()) - float(rj["gene_all_f_mae_red_mean_pct"])) < 0.02
+        assert abs(float(sub["gene_all_f_mae_red_pct"].std(ddof=1)) - float(rj["gene_all_f_mae_red_sd_pct"])) < 0.02
+        assert abs(float(sub["gene_all_r_mae_red_pct"].mean()) - float(rj["gene_all_r_mae_red_mean_pct"])) < 0.02
+        assert abs(float(sub["gene_reclass_n"].mean()) - float(rj["gene_reclass_n_mean"])) < 0.15
+        assert abs(float(sub["gene_reclass_f_mae_red_pct"].mean()) - float(rj["gene_reclass_f_mae_red_mean_pct"])) < 0.02
+        assert abs(float(sub["gene_reclass_f_mae_red_pct"].std(ddof=1)) - float(rj["gene_reclass_f_mae_red_sd_pct"])) < 0.02
+        assert abs(float(sub["gene_reclass_r_mae_red_pct"].mean()) - float(rj["gene_reclass_r_mae_red_mean_pct"])) < 0.02
+        assert abs(float(sub["tree_all_med_f_mae_red_pct"].mean()) - float(rj["tree_all_med_f_mae_red_mean_pct"])) < 0.02
+        assert abs(float(sub["tree_reclass_med_f_mae_red_pct"].mean()) - float(rj["tree_reclass_med_f_mae_red_mean_pct"])) < 0.02
+    assert int(v40["disjoint_variant_trees_excl_overlap_25"]["n_overlap_trees_excluded"]) == 21
+    assert int(v40["disjoint_variant_trees_excl_overlap_25"]["n_cn1_only_trees"]) == 31
+    assert int(v40["disjoint_variant_trees_excl_overlap_25"]["n_cn3_only_trees"]) == 12
+
+    # 5d. Independent recomputation of all 500 whole-tree resamples
+    assert len(boot_df) == 500, f"Expected 500 resample rows, got {len(boot_df)}"
+    for col, rj in v40["whole_tree_cluster_bootstrap_500"].items():
+        vals = boot_df[col].dropna().to_numpy(dtype=float)
+        assert len(vals) == int(rj["n_valid"]), f"boot {col} n_valid {len(vals)} != {rj['n_valid']}"
+        assert abs(float(np.median(vals)) - float(rj["median"])) < 0.02, f"boot {col} median mismatch"
+        assert abs(float(np.percentile(vals, 2.5)) - float(rj["ci95"][0])) < 0.02, f"boot {col} p2.5 mismatch"
+        assert abs(float(np.percentile(vals, 97.5)) - float(rj["ci95"][1])) < 0.02, f"boot {col} p97.5 mismatch"
+
+    # 5e. 13/13 paired chromosome opposite rank correlations & 52-tree medians
+    assert len(chr_df) == 13 and int((chr_df["rho_f_Rdel"] > 0).sum()) == 13 and int((chr_df["rho_f_Rins"] < 0).sum()) == 13
+    assert int(chr_df["n_paired"].sum()) == 2783
+    assert len(t52_df) == 52
+    assert abs(float(t52_df["directional_partial_reclass_pct"].median()) - float(v40["populus_per_tree52_screens"]["directional_partial"]["median_reclass_pct"])) < 0.02
+    assert abs(float(t52_df["ge_120x_drop_of_fixed_pct"].median()) - float(v40["populus_per_tree52_screens"]["ge_120x"]["median_drop_of_fixed_pct"])) < 0.02
+
+    print(
+        f"  [PASS] 13/13 paired chromosomes opposite-sign; 52-tree medians verified; "
+        f"2,763/561 CN=3 MAE={v40['gene_level_paired_cn3_eval']['all_paired_ase']['maternal_frac_mae_red_pct']:.2f}%/"
+        f"{v40['gene_level_paired_cn3_eval']['reclassified_ase']['maternal_frac_mae_red_pct']:.2f}%; "
+        f"75 splits & 500 resamples independently recomputed from CSVs!"
+    )
 
     print("\nALL INDEPENDENT CSV VERIFICATIONS PASSED 100%!")
 

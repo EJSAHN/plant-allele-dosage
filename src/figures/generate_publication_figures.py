@@ -1,5 +1,5 @@
 """Generate 5 Main Figures + 4 Supplemental Figures (300 DPI PNG + vector PDF)
-for Two-Species (Vitis + Populus) The Plant Cell submission.
+for the two-species (Vitis + Populus) allelic dosage study.
 
 100% relative-path portable (zero hardcoded local paths).
 Publication typography & layout standards enforced across all 9 figures:
@@ -33,7 +33,7 @@ PROJ = Path(os.environ.get("PLANT_ALLELE_DOSAGE_DIR", str(Path(__file__).resolve
 RES = PROJ / "results"
 C5_DIR = PROJ / "data" / "ceres_code5_populus_v1.0.0"
 C6_DIR = PROJ / "data" / "ceres_code6_populus_phasing_v1.1.0"
-FIG_DIR = PROJ / "figures_v33"
+FIG_DIR = Path(os.environ.get("PLANT_ALLELE_FIG_DIR", str(PROJ / "figures_genetics_v41")))
 FIG_DIR.mkdir(parents=True, exist_ok=True)
 
 plt.rcParams.update({
@@ -165,7 +165,7 @@ def main() -> None:
     ax.set_xlim(0.28, 1.28); ax.set_ylim(-0.04, 1.63)
     ax.set_xlabel("Normalized WGS depth ratio (TB / TT)")
     ax.set_ylabel("N-masked RNA ratio (TB / TT)")
-    ax.set_title("DNA copy number and RNA output (8.99 Mb)", pad=22)
+    ax.set_title("DNA copy number and RNA output (Chr2 & Chr5)", pad=22)
     ax.legend(
         frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005),
         ncol=3, fontsize=6.7, columnspacing=0.65, handletextpad=0.25, borderaxespad=0.2,
@@ -258,10 +258,31 @@ def main() -> None:
     g56_00870 = g56[g56["gene_id"] == "VIT_02s0033g00870"]
     eiv = gv["eiv_york_simex"]
     ax.plot([0, 1.02], [0, 1.02], ls="--", lw=1.1, color=CHAR, label="Identity (1:1)")
-    xm54, ym54 = float(g56_clean["f_rem_TT"].mean()), float(g56_clean["pooled_ratio_TB_TT"].mean())
+    # Exact weighted York et al. (2004) intercept & slope on the 54 clean phased genes
+    eiv54_df = pd.read_csv(RES / "v31_vitis_eiv54_inputs.csv")
+    _x = eiv54_df["f_rem_TT"].to_numpy(dtype=float)
+    _y = eiv54_df["pooled_ratio_TB_TT"].to_numpy(dtype=float)
+    _wx = 1.0 / np.maximum(eiv54_df["vx_pooled"].to_numpy(dtype=float), 1e-10)
+    _wy = 1.0 / np.maximum(eiv54_df["vy_rep_mean"].to_numpy(dtype=float), 1e-10)
+    _b = float(stats.linregress(_x, _y).slope)
+    for _ in range(100):
+        _W = (_wx * _wy) / (_wx + (_b ** 2) * _wy)
+        _xb = float(np.sum(_W * _x) / np.sum(_W))
+        _yb = float(np.sum(_W * _y) / np.sum(_W))
+        _U, _V = _x - _xb, _y - _yb
+        _beta = _W * (_U / _wy + _b * _V / _wx)
+        _b_new = float(np.sum(_W * _beta * _V) / np.sum(_W * _beta * _U))
+        if abs(_b_new - _b) < 1e-11:
+            _b = _b_new
+            break
+        _b = _b_new
+    _W = (_wx * _wy) / (_wx + (_b ** 2) * _wy)
+    _a = float(np.sum(_W * _y) / np.sum(_W) - _b * (np.sum(_W * _x) / np.sum(_W)))
+    assert abs(_a - 0.005752) < 1e-4, f"Unexpected York intercept: {_a:.6f}"
+    print(f"  [Fig 2B] York weighted fit (n=54): a={_a:.6f}, b={_b:.6f}")
     xline = np.linspace(0.05, 0.96, 50)
-    y_york = ym54 + eiv["pooled_york_slope"] * (xline - xm54)
-    ax.plot(xline, y_york, ls="-", lw=1.6, color=TEAL, alpha=0.9, label=f"York EIV ({eiv['pooled_york_slope']:.3f} ± {eiv['pooled_york_se']:.3f})")
+    y_york = _a + _b * xline
+    ax.plot(xline, y_york, ls="-", lw=1.6, color=TEAL, alpha=0.9, label=f"York EIV ({_b:.3f} ± {eiv['pooled_york_se']:.3f})")
     ax.axhline(0.50, ls=":", lw=0.9, color=GRAY)
     ax.scatter(g56_clean["f_rem_TT"], g56_clean["pooled_ratio_TB_TT"], s=34, alpha=0.86, color=BLUE, edgecolors="white", linewidths=0.4, label=f"Clean phased ($n$={len(g56_clean)})", zorder=3)
     ax.scatter(g56_chs3["f_rem_TT"], g56_chs3["pooled_ratio_TB_TT"], s=65, marker="D", color=VERM, edgecolors="black", linewidths=0.6, label=r"$\mathit{VvCHS3}$ ($\mathit{trans}$)", zorder=5)
@@ -398,7 +419,7 @@ def main() -> None:
     l2_gb = np.log2(chr5_m["garn_GB_GT_clean"].clip(lower=1e-3))
     l2_c = np.log2(chr5_m["cis_comp_C"].clip(lower=1e-3))
     is_chs = chr5_m["gene_id"] == "VIT_05s0136g00260"
-    ax.axvspan(-1.0, 1.0, facecolor=LGRAY, alpha=0.35, label=r"Diploid band ($|\log_2$ GB/GT| ≤ 1)")
+    ax.axvspan(-1.0, 1.0, facecolor=LGRAY, alpha=0.35, label=r"Garnacha band ($|\log_2$ GB/GT| ≤ 1)")
     ax.axhline(0.0, ls="--", lw=0.8, color=GRAY); ax.axvline(0.0, ls="--", lw=0.8, color=GRAY)
     ax.scatter(l2_gb[~is_chs], l2_c[~is_chs], s=32, color=BLUE, alpha=0.84, edgecolors="white", linewidths=0.4, label=f"Other Chr5 phased ($n$={(~is_chs).sum()})", zorder=3)
     ax.scatter(l2_gb[is_chs], l2_c[is_chs], s=76, marker="D", color=VERM, edgecolors="black", linewidths=0.7, label=r"$\mathit{VvCHS3}$ (sole $\mathit{trans}$ outlier)", zorder=5)
@@ -410,9 +431,9 @@ def main() -> None:
                     xytext=(-4.6, -2.1), fontsize=7.4, fontweight="bold", color=VERM,
                     arrowprops=dict(arrowstyle="->", color=VERM, lw=0.9))
     ax.set_xlim(-5.6, 1.35); ax.set_ylim(-4.65, 0.75)
-    ax.set_xlabel(r"Diploid Garnacha  $\log_2(\mathrm{GB}/\mathrm{GT})$ (pooled)")
+    ax.set_xlabel(r"Garnacha (non-LOH Chr5)  $\log_2(\mathrm{GB}/\mathrm{GT})$ (pooled)")
     ax.set_ylabel(r"Tempranillo  $\log_2(C_g)$ (pooled)")
-    ax.set_title(r"Diploid $\mathbfit{trans}$ screen across 45 Chr5 genes", pad=28)
+    ax.set_title(r"Garnacha Chr5 $\mathbfit{trans}$ screen across 45 genes", pad=28)
     ax.legend(
         frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005),
         ncol=2, fontsize=6.6, columnspacing=0.75, handletextpad=0.35, borderaxespad=0.2,
@@ -489,7 +510,7 @@ def main() -> None:
     ax_4b_hdr.set_title("2n-sibling prediction of CN=1 expression", pad=34)
     ax_4b_hdr.text(
         0.50, 1.095,
-        f"$n$ = {cn1_u['n']:,} genes (83 ev, 52 trees); $\\rho$ = {cn1_u['rho']:.3f}, med $C_{{\\mathrm{{del}}}}$ = {cn1_u['med_C']:.3f}; >1.35: {clip_a['cn1_n_gt_135']} (max {clip_a['cn1_max_R']:.1f})",
+        f"$n$ = {cn1_u['n']:,} genes (83 ev, 52 trees); $\\rho$ = {cn1_u['rho']:.3f}, med $C_{{\\mathrm{{del}}}}$ = {cn1_u['med_C']:.4f}; >1.35: {clip_a['cn1_n_gt_135']} (max {clip_a['cn1_max_R']:.1f})",
         transform=ax_4b_hdr.transAxes, ha="center", va="bottom", fontsize=6.9, color=CHAR,
     )
 
@@ -615,7 +636,7 @@ def main() -> None:
     # Panel B: Stats placed cleanly above plot so ZERO hexagons are covered
     ax = fig.add_subplot(gs[0, 1]); panel_label(ax, "B", y=1.24)
     ax.hexbin(i_al["pred_f_ins"], i_al["var_f_delt"], gridsize=32, cmap="YlGn", mincnt=1, bins="log")
-    ax.plot([0, 0.96], [0, 0.96], ls="--", lw=1.1, color=CHAR, label=r"$f_{\mathrm{delt}} / (2 - f_{\mathrm{delt}})$")
+    ax.plot([0, 1.00], [0, 1.00], ls="--", lw=1.1, color=CHAR, label=r"$f_{\mathrm{delt}} / (2 - f_{\mathrm{delt}})$")
     ax.axhline(1 / 3, ls=":", lw=0.9, color=GRAY, label="Naive 1/3")
     ia = pop["primary_A1_A2"]["cn3_events"]["internal_allelic_all"]
     ia_seg = pop["A3_all19"]["cn3_internal_allelic_mat_seg_010"]
@@ -625,7 +646,7 @@ def main() -> None:
         f"Mat-seg: M-match $r$ = {ia_seg['M_matched']['r']:.3f} (Opp-M $r$ = {ia_seg['OppM']['r']:.3f})",
         transform=ax.transAxes, ha="center", va="bottom", fontsize=6.6, color=CHAR,
     )
-    ax.set_xlim(0.0, 0.96); ax.set_ylim(0.0, 0.96)
+    ax.set_xlim(0.0, 1.00); ax.set_ylim(0.0, 1.02)
     ax.set_xlabel(r"Predicted maternal fraction $f_{\mathrm{delt}} / (2 - f_{\mathrm{delt}})$")
     ax.set_ylabel(r"Observed CN=3 maternal fraction ($f_{\mathrm{delt,ins}}$)")
     ax.set_title("Relative allelic scaling inside CN=3 trisomies", pad=28)
@@ -674,8 +695,14 @@ def main() -> None:
     def get_e2(ds_name, cat):
         return [c for c in e2[ds_name]["categories"] if c["category"] == cat][0]
 
+    # Compute exact 54-gene bootstrap 95% CI (4,000 resamples, seed=42) matching g54_med_C
+    _rng54 = np.random.default_rng(42)
+    _c54 = g56_clean["cis_comp_C"].to_numpy(dtype=float)
+    _m54 = np.median(_rng54.choice(_c54, size=(4000, len(_c54)), replace=True), axis=1)
+    _v54_lo, _v54_hi = float(np.percentile(_m54, 2.5)), float(np.percentile(_m54, 97.5))
+
     items = [
-        (r"$\mathit{Vitis}$ CN=1 ($n$=54)", gv["g54_med_C"], gv["models_comparison"]["CODE4_Nmask_INDELfree_100bp"]["C_ci95"][0], gv["models_comparison"]["CODE4_Nmask_INDELfree_100bp"]["C_ci95"][1], TEAL, "o"),
+        (r"$\mathit{Vitis}$ CN=1 ($n$=54)", gv["g54_med_C"], _v54_lo, _v54_hi, TEAL, "o"),
         (r"$\mathit{Populus}$ CN=1 (52 trees)", teq["cn1_C_del_per_tree_all_ge"]["tree_median"], teq["cn1_C_del_per_tree_all_ge"]["tree_ci95"][0], teq["cn1_C_del_per_tree_all_ge"]["tree_ci95"][1], BLUE, "o"),
         (r"$\mathit{Populus}$ CN=3 (33 trees)", teq["cn3_C_ins_per_tree_all_ge"]["tree_median"], teq["cn3_C_ins_per_tree_all_ge"]["tree_ci95"][0], teq["cn3_C_ins_per_tree_all_ge"]["tree_ci95"][1], VERM, "o"),
         (r"3n 1M2P $k_{\mathrm{nig}}$ (9t)", teq["triploid_3n_1M2P_9trees_k_nig"]["tree_median"], teq["triploid_3n_1M2P_9trees_k_nig"]["tree_ci95"][0], teq["triploid_3n_1M2P_9trees_k_nig"]["tree_ci95"][1], MAUVE, "D"),
@@ -717,7 +744,7 @@ def main() -> None:
     ax.axhline(1.00, ls="--", lw=1.0, color=CHAR); ax.axhline(0.50, ls=":", lw=0.9, color=VERM)
     ax.set_ylim(0.42, 1.56)
     ax.set_xlabel("Chromosome 9 coordinate (Mb)"); ax.set_ylabel("WGS depth ratio (TB / TT)")
-    ax.set_title("Chr9 diploid integrity in Tempranillo Blanco", pad=24)
+    ax.set_title("Chr9 near-diploid depth in Tempranillo Blanco", pad=24)
     ax.text(
         0.50, 1.015,
         f"Chr9 WGS ($n$={gv['chr9']['wgs_n']:,}): med = {gv['chr9']['wgs_med']:.4f}  |  Chr9 RNA ($n$={gv['chr9']['rna_n']:,}): med = {gv['chr9']['rna_med']:.4f}",
@@ -843,9 +870,10 @@ def main() -> None:
 
     ax = axes[1, 1]; panel_label(ax, "D", y=1.15)
     ev42 = ev_master[(ev_master["cnv_type"] == "CN3_paternal_nigra_ins") & (ev_master["n_genes_pure"] >= 15)].sort_values("ev_rho").reset_index(drop=True)
-    ax.bar(np.arange(len(ev42)), ev42["ev_rho"], width=0.82, color=VERM, alpha=0.86)
-    ax.axhline(0.0, lw=0.9, color=CHAR)
-    ax.axhline(ev42["ev_rho"].median(), ls="--", lw=1.2, color=BLUE)
+    ax.axhline(0.0, lw=0.9, color=CHAR, zorder=1)
+    ax.bar(np.arange(len(ev42)), ev42["ev_rho"], width=0.82, color=VERM, alpha=0.86, zorder=2)
+    ax.scatter(np.arange(len(ev42)), ev42["ev_rho"], s=9, color="#8C2D00", zorder=4, linewidths=0)
+    ax.axhline(ev42["ev_rho"].median(), ls="--", lw=1.2, color=BLUE, zorder=3)
     ax.text(0.04, 0.96,
             f"Events: 42 / 42 (100%) > 0\n"
             f"Trees: 30 / 30 (100%) > 0 ($P = 1.9 \\times 10^{{-9}}$)\n"
@@ -916,7 +944,7 @@ def main() -> None:
     ax.set_xticks(xf); ax.set_xticklabels(["0%\n(obs)", "2% flip", "5% flip"], fontsize=8.0)
     ax.set_xlim(-0.72, 5.72)
     ax.set_ylim(0.32, 0.56); ax.set_ylabel(r"M-matched CN=1 $\rho$ (mean ± SD)")
-    ax.set_title("Simulated random label flips attenuate A3", pad=28)
+    ax.set_title("Simulated random label flips attenuate matching", pad=28)
     ax.legend(
         frameon=False, loc="lower center", bbox_to_anchor=(0.48, 1.005),
         ncol=2, fontsize=6.7, columnspacing=0.8, handletextpad=0.35, borderaxespad=0.15,
